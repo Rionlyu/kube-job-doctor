@@ -32,23 +32,25 @@
       "const": "v1alpha1"
     },
     "toolVersion": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "collectionTime": {
       "type": "string",
       "format": "date-time"
     },
     "sourceContext": {
-      "type": "string"
+      "type": "string",
+      "pattern": "^context:sha256:[0-9a-f]{16}$"
     },
     "subject": {
-      "$ref": "#/$defs/ObjectReference"
+      "$ref": "#/$defs/SubjectReference"
     },
     "kubernetesServerVersion": {
       "type": "string"
     },
     "kueueApiVersion": {
-      "type": "string"
+      "const": "kueue.x-k8s.io/v1beta2"
     },
     "digestAlgorithm": {
       "const": "sha256"
@@ -97,6 +99,78 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "resolution": {
+            "properties": {"workloadState": {"const": "found"}},
+            "required": ["workloadState"]
+          }
+        }
+      },
+      "then": {"required": ["workload"]},
+      "else": {"not": {"required": ["workload"]}}
+    },
+    {
+      "if": {
+        "properties": {
+          "resolution": {
+            "properties": {"jobOwnerState": {"const": "found"}},
+            "required": ["jobOwnerState"]
+          }
+        }
+      },
+      "then": {"required": ["job"]},
+      "else": {"not": {"required": ["job"]}}
+    },
+    {
+      "if": {
+        "properties": {
+          "resolution": {
+            "properties": {"localQueueState": {"const": "found"}},
+            "required": ["localQueueState"]
+          }
+        }
+      },
+      "then": {"required": ["localQueue"]},
+      "else": {"not": {"required": ["localQueue"]}}
+    },
+    {
+      "if": {
+        "properties": {
+          "resolution": {
+            "properties": {"clusterQueueState": {"const": "found"}},
+            "required": ["clusterQueueState"]
+          }
+        }
+      },
+      "then": {"required": ["clusterQueue"]},
+      "else": {"not": {"required": ["clusterQueue"]}}
+    },
+    {
+      "if": {
+        "properties": {
+          "subject": {
+            "properties": {"kind": {"const": "Job"}},
+            "required": ["kind"]
+          }
+        }
+      },
+      "then": {"required": ["job"]}
+    },
+    {
+      "if": {
+        "properties": {
+          "subject": {
+            "properties": {"kind": {"const": "Workload"}},
+            "required": ["kind"]
+          }
+        }
+      },
+      "then": {"required": ["workload"]}
+    }
+  ],
   "$defs": {
     "AdmissionCheck": {
       "type": "object",
@@ -233,7 +307,31 @@
         "eventsState": {
           "$ref": "#/$defs/ResolutionState"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"queueNameSource": {"const": "none"}},
+            "required": ["queueNameSource"]
+          },
+          "then": {
+            "properties": {"queueName": {"const": ""}}
+          },
+          "else": {
+            "required": ["queueName"],
+            "properties": {"queueName": {"minLength": 1}}
+          }
+        },
+        {
+          "if": {
+            "properties": {"workloadState": {"const": "ambiguous"}},
+            "required": ["workloadState"]
+          },
+          "then": {
+            "properties": {"workloadCandidates": {"minItems": 2}}
+          }
+        }
+      ]
     },
     "Condition": {
       "type": "object",
@@ -241,10 +339,12 @@
       "required": ["type", "status"],
       "properties": {
         "type": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "status": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "reason": {
           "type": "string"
@@ -269,10 +369,12 @@
       "required": ["name", "requests", "limits"],
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "imageDigest": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{16}$"
         },
         "requests": {
           "type": "array",
@@ -294,7 +396,8 @@
       "required": ["name", "ready", "restartCount"],
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "ready": {
           "type": "boolean"
@@ -308,7 +411,8 @@
           "type": "string"
         },
         "waitingMessage": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^redacted:sha256:[0-9a-f]{16}$"
         },
         "terminatedReason": {
           "type": "string"
@@ -354,6 +458,16 @@
         },
         "reportingController": {
           "type": "string"
+        }
+      },
+      "if": {
+        "properties": {"messageRedacted": {"const": true}},
+        "required": ["messageRedacted"]
+      },
+      "then": {
+        "required": ["message"],
+        "properties": {
+          "message": {"pattern": "^redacted:sha256:[0-9a-f]{16}$"}
         }
       }
     },
@@ -536,16 +650,19 @@
       "required": ["apiVersion", "kind", "name"],
       "properties": {
         "apiVersion": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "kind": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "namespace": {
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "uid": {
           "type": "string"
@@ -558,13 +675,16 @@
       "required": ["apiVersion", "kind", "name", "controller"],
       "properties": {
         "apiVersion": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "kind": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "uid": {
           "type": "string"
@@ -774,6 +894,32 @@
         }
       }
     },
+    "SubjectReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "namespace", "name"],
+      "properties": {
+        "apiVersion": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "namespace": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "uid": {"type": "string"}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "apiVersion": {"const": "batch/v1"},
+            "kind": {"const": "Job"}
+          }
+        },
+        {
+          "properties": {
+            "apiVersion": {"const": "kueue.x-k8s.io/v1beta2"},
+            "kind": {"const": "Workload"}
+          }
+        }
+      ]
+    },
     "Taint": {
       "type": "object",
       "additionalProperties": false,
@@ -808,7 +954,7 @@
         },
         "tolerationSeconds": {
           "type": "integer",
-          "minimum": 0,
+          "minimum": -9223372036854775808,
           "maximum": 9223372036854775807
         }
       }

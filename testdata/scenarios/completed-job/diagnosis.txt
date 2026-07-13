@@ -1,0 +1,134 @@
+QUEUEFLIGHT
+  Version:          v0.1.0-fixture
+  Source:           snapshot
+  Evidence time:    2026-07-13T08:00:00Z
+  Snapshot digest:  sha256:9620a1f0ddd4680c42521c08a00daa84d1dc1d55066f111c39fe568e00b6308d
+
+SUBJECT
+  Kind:       Job
+  Namespace:  research
+  Name:       train-42
+  Outcome:    SUCCEEDED
+  Stage:      terminal
+  Related:    6 objects, 1 Pods, 1 Events
+
+LIFECYCLE
+  STAGE                 STATE        REASON
+  subject               complete     SubjectFound
+  workload-creation     complete     WorkloadFound
+  queue-resolution      complete     QueueResolved
+  quota-reservation     complete     QuotaReserved
+  admission-checks      complete     AdmissionChecksReady
+  controller-handoff    complete     JobUnsuspended
+  pod-scheduling        complete     PodsCreated
+  container-startup     complete     Running
+  running               not-started  -
+  terminal              complete     Succeeded
+
+PRIMARY DIAGNOSIS
+  Finding:      f008
+  Reason:       Succeeded
+  Summary:      The Job succeeded.
+  Explanation:  The Job Complete condition is True.
+  Confidence:   structured
+  Evidence:     e010
+
+ADDITIONAL FINDINGS
+  None.
+
+EVIDENCE
+  [e001] Job/research/train-42
+    Category:          "observation"
+    Field:             "object"
+    Value:             "present"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e002] Workload/research/train-42-workload
+    Category:          "relationship"
+    Field:             "lineage"
+    Value:             "verified"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e003] LocalQueue/research/research-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e004] ClusterQueue/shared-cluster-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e005] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=QuotaReserved]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:00Z"
+    Reason:            "QuotaReserved"
+
+  [e006] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=Admitted]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:01Z"
+    Reason:            "Admitted"
+
+  [e007] Job/research/train-42
+    Category:          "spec"
+    Field:             "spec.suspend"
+    Value:             "false"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e008] Pod/research/train-42-main-abcde
+    Category:          "condition"
+    Field:             "status.conditions[type=PodScheduled]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:03Z"
+    Reason:            "Scheduled"
+
+  [e009] Pod/research/train-42-main-abcde
+    Category:          "status"
+    Field:             "status.phase"
+    Value:             "Succeeded"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e010] Job/research/train-42
+    Category:          "condition"
+    Field:             "status.conditions[type=Complete]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T08:00:00Z"
+    Reason:            "CompletionsReached"
+    Message:           "The synthetic Job completed."
+
+  [e011] Event/research/train-42-failed-scheduling.18f0000000000000
+    Category:          "event"
+    Field:             "reason/message"
+    Value:             "FailedScheduling"
+    Confidence:        "message-derived"
+    Observed:          "2026-07-13T07:56:04Z"
+    Reason:            "FailedScheduling"
+    Message:           "0/4 nodes are available: 4 Insufficient cpu."
+    Version-sensitive: "yes"
+
+SAFE NEXT COMMANDS
+  $ kubectl get jobs.batch -n research -o yaml -- train-42
+  $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
+
+LIMITATIONS
+  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - Kubernetes and Kueue message classifications are version-sensitive; the raw condition or Event evidence is preserved unless Event messages were redacted.

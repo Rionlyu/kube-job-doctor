@@ -35,7 +35,8 @@
       "const": "v1alpha1"
     },
     "toolVersion": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "generatedAt": {
       "type": "string",
@@ -45,7 +46,7 @@
       "$ref": "#/$defs/DiagnosisSource"
     },
     "subject": {
-      "$ref": "#/$defs/ObjectReference"
+      "$ref": "#/$defs/SubjectReference"
     },
     "relatedObjects": {
       "$ref": "#/$defs/RelatedObjects"
@@ -57,22 +58,37 @@
       "$ref": "#/$defs/LifecycleStage"
     },
     "primaryFindingId": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "stages": {
       "type": "array",
-      "items": {
-        "$ref": "#/$defs/StageAssessment"
-      }
+      "minItems": 10,
+      "maxItems": 10,
+      "prefixItems": [
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "subject"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "workload-creation"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "queue-resolution"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "quota-reservation"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "admission-checks"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "controller-handoff"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "pod-scheduling"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "container-startup"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "running"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "terminal"}}}]}
+      ],
+      "items": false
     },
     "findings": {
       "type": "array",
+      "minItems": 1,
       "items": {
         "$ref": "#/$defs/Finding"
       }
     },
     "evidence": {
       "type": "array",
+      "minItems": 1,
       "items": {
         "$ref": "#/$defs/Evidence"
       }
@@ -97,6 +113,20 @@
       "pattern": "^[0-9a-f]{64}$"
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"source": {"const": "snapshot"}},
+        "required": ["source"]
+      },
+      "then": {
+        "required": ["snapshotDigest"],
+        "properties": {
+          "compatibility": {"required": ["snapshotVersion"]}
+        }
+      }
+    }
+  ],
   "$defs": {
     "Compatibility": {
       "type": "object",
@@ -106,10 +136,10 @@
           "type": "string"
         },
         "kueueApiVersion": {
-          "type": "string"
+          "const": "kueue.x-k8s.io/v1beta2"
         },
         "snapshotVersion": {
-          "type": "string"
+          "const": "v1alpha1"
         }
       }
     },
@@ -141,7 +171,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "source": {
           "$ref": "#/$defs/ObjectReference"
@@ -150,7 +181,8 @@
           "$ref": "#/$defs/EvidenceCategory"
         },
         "field": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "value": {
           "type": "string"
@@ -171,6 +203,13 @@
         "versionSensitive": {
           "type": "boolean"
         }
+      },
+      "if": {
+        "properties": {"confidence": {"const": "message-derived"}},
+        "required": ["confidence"]
+      },
+      "then": {
+        "properties": {"versionSensitive": {"const": true}}
       }
     },
     "EvidenceCategory": {
@@ -203,7 +242,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "reason": {
           "$ref": "#/$defs/ReasonCode"
@@ -224,15 +264,20 @@
           "$ref": "#/$defs/Confidence"
         },
         "summary": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "explanation": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "evidenceIds": {
           "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
           "items": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         },
         "suggestedCommands": {
@@ -271,16 +316,19 @@
       "required": ["apiVersion", "kind", "name"],
       "properties": {
         "apiVersion": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "kind": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "namespace": {
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "uid": {
           "type": "string"
@@ -371,6 +419,32 @@
       "type": "string",
       "enum": ["info", "warning", "error"]
     },
+    "SubjectReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "namespace", "name"],
+      "properties": {
+        "apiVersion": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "namespace": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "uid": {"type": "string"}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "apiVersion": {"const": "batch/v1"},
+            "kind": {"const": "Job"}
+          }
+        },
+        {
+          "properties": {
+            "apiVersion": {"const": "kueue.x-k8s.io/v1beta2"},
+            "kind": {"const": "Workload"}
+          }
+        }
+      ]
+    },
     "StageAssessment": {
       "type": "object",
       "additionalProperties": false,
@@ -390,8 +464,10 @@
         },
         "evidenceIds": {
           "type": "array",
+          "uniqueItems": true,
           "items": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         }
       }

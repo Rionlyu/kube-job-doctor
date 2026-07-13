@@ -57,6 +57,9 @@ func Validate(in v1alpha1.WorkloadSnapshot, requireDigest bool) error {
 	if err := validateResolution(in); err != nil {
 		return err
 	}
+	if err := validateRedactionMarkers(in); err != nil {
+		return err
+	}
 	return validateTimestamps(in)
 }
 
@@ -123,23 +126,43 @@ func validateResolution(in v1alpha1.WorkloadSnapshot) error {
 		return errors.New("job is only valid when jobOwnerState is found")
 	}
 	if in.Subject.Kind == "Job" && in.Job == nil {
-		return errors.New("Job subject requires sanitized job")
+		return errors.New("job subject requires sanitized job")
 	}
 	if in.Subject.Kind == "Job" && in.Job != nil && !sameReference(in.Subject, in.Job.Reference) {
-		return errors.New("Job subject does not match sanitized job")
+		return errors.New("job subject does not match sanitized job")
 	}
 	if in.Subject.Kind == "Workload" {
 		if in.Workload == nil || in.Resolution.WorkloadState != v1alpha1.ResolutionFound {
-			return errors.New("Workload subject requires a resolved sanitized workload")
+			return errors.New("workload subject requires a resolved sanitized workload")
 		}
 		if !sameReference(in.Subject, in.Workload.Reference) {
-			return errors.New("Workload subject does not match sanitized workload")
+			return errors.New("workload subject does not match sanitized workload")
 		}
 	}
 	return nil
 }
 
 func validateTimestamps(in v1alpha1.WorkloadSnapshot) error {
+	if in.Job != nil {
+		if err := validTimestamp("job.creationTime", in.Job.CreationTime, false); err != nil {
+			return err
+		}
+	}
+	if in.Workload != nil {
+		if err := validTimestamp("workload.creationTime", in.Workload.CreationTime, false); err != nil {
+			return err
+		}
+		for i, check := range in.Workload.AdmissionChecks {
+			if err := validTimestamp(fmt.Sprintf("workload.admissionChecks[%d].lastTransitionTime", i), check.LastTransitionTime, false); err != nil {
+				return err
+			}
+		}
+	}
+	for i, pod := range in.Pods {
+		if err := validTimestamp(fmt.Sprintf("pods[%d].creationTime", i), pod.CreationTime, false); err != nil {
+			return err
+		}
+	}
 	for i, condition := range allConditions(in) {
 		if err := validTimestamp(fmt.Sprintf("condition[%d].lastTransitionTime", i), condition.LastTransitionTime, false); err != nil {
 			return err
@@ -151,6 +174,58 @@ func validateTimestamps(in v1alpha1.WorkloadSnapshot) error {
 		}
 	}
 	return nil
+}
+
+func validateRedactionMarkers(in v1alpha1.WorkloadSnapshot) error {
+	if in.SourceContext != "" && !validShortDigestMarker(in.SourceContext, "context:sha256:") {
+		return errors.New("sourceContext must be an allowlisted context digest marker")
+	}
+	type namedSpec struct {
+		name string
+		spec v1alpha1.SchedulingSpec
+	}
+	var specs []namedSpec
+	if in.Job != nil {
+		specs = append(specs, namedSpec{name: "job.podTemplate", spec: in.Job.PodTemplate})
+	}
+	if in.Workload != nil {
+		for i, podSet := range in.Workload.PodSets {
+			specs = append(specs, namedSpec{name: fmt.Sprintf("workload.podSets[%d].scheduling", i), spec: podSet.Scheduling})
+		}
+	}
+	for i, pod := range in.Pods {
+		specs = append(specs, namedSpec{name: fmt.Sprintf("pods[%d].scheduling", i), spec: pod.Scheduling})
+		for j, status := range pod.ContainerStatuses {
+			if status.WaitingMessage != "" && !validShortDigestMarker(status.WaitingMessage, "redacted:sha256:") {
+				return fmt.Errorf("pods[%d].containerStatuses[%d].waitingMessage must be a redacted digest marker", i, j)
+			}
+		}
+	}
+	for _, item := range specs {
+		for i, container := range item.spec.Containers {
+			if container.ImageDigest != "" && !validShortDigestMarker(container.ImageDigest, "sha256:") {
+				return fmt.Errorf("%s.containers[%d].imageDigest must be a sanitized digest marker", item.name, i)
+			}
+		}
+	}
+	for i, event := range in.Events {
+		if event.MessageRedacted && !validShortDigestMarker(event.Message, "redacted:sha256:") {
+			return fmt.Errorf("events[%d].message must be a redacted digest marker when messageRedacted is true", i)
+		}
+	}
+	return nil
+}
+
+func validShortDigestMarker(value, prefix string) bool {
+	if len(value) != len(prefix)+redactionDigestBytes*2 || !strings.HasPrefix(value, prefix) {
+		return false
+	}
+	digest := value[len(prefix):]
+	if digest != strings.ToLower(digest) {
+		return false
+	}
+	_, err := hex.DecodeString(digest)
+	return err == nil
 }
 
 func validTimestamp(field, value string, required bool) error {

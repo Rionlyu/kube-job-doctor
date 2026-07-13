@@ -1,0 +1,86 @@
+QUEUEFLIGHT
+  Version:          v0.1.0-fixture
+  Source:           snapshot
+  Evidence time:    2026-07-13T08:00:00Z
+  Snapshot digest:  sha256:7fb1d834b7ce57c672fb75bf3ec2c4f6d2eab887af65793dd478987abf433466
+
+SUBJECT
+  Kind:       Job
+  Namespace:  research
+  Name:       train-42
+  Outcome:    WAITING
+  Stage:      quota-reservation
+  Related:    4 objects, 0 Pods, 0 Events
+
+LIFECYCLE
+  STAGE                 STATE        REASON
+  subject               complete     SubjectFound
+  workload-creation     complete     WorkloadFound
+  queue-resolution      complete     QueueResolved
+  quota-reservation     waiting      WaitingForQuota
+  admission-checks      not-started  -
+  controller-handoff    not-started  -
+  pod-scheduling        not-started  -
+  container-startup     not-started  -
+  running               not-started  -
+  terminal              not-started  -
+
+PRIMARY DIAGNOSIS
+  Finding:      f004
+  Reason:       WaitingForQuota
+  Summary:      The Workload is waiting for quota.
+  Explanation:  The QuotaReserved condition is False. Upstream reason: WaitingForQuota; its message is preserved in evidence.
+  Confidence:   structured
+  Evidence:     e005
+
+ADDITIONAL FINDINGS
+  None.
+
+EVIDENCE
+  [e001] Job/research/train-42
+    Category:          "observation"
+    Field:             "object"
+    Value:             "present"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e002] Workload/research/train-42-workload
+    Category:          "relationship"
+    Field:             "lineage"
+    Value:             "verified"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e003] LocalQueue/research/research-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e004] ClusterQueue/shared-cluster-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e005] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=QuotaReserved]"
+    Value:             "False"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:00Z"
+    Reason:            "WaitingForQuota"
+    Message:           "The Workload is waiting for available quota."
+
+SAFE NEXT COMMANDS
+  $ kubectl get jobs.batch -n research -o yaml -- train-42
+  $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
+
+LIMITATIONS
+  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - QueueFlight does not infer queue position, admission time, future preemption, or autoscaler behavior.

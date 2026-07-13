@@ -1,0 +1,101 @@
+QUEUEFLIGHT
+  Version:          v0.1.0-fixture
+  Source:           snapshot
+  Evidence time:    2026-07-13T08:00:00Z
+  Snapshot digest:  sha256:3b21c9a03cd633d8486b6c11434fd95e33d2f8c333f17aa8413da7f766443833
+
+SUBJECT
+  Kind:       Job
+  Namespace:  research
+  Name:       train-42
+  Outcome:    BLOCKED
+  Stage:      admission-checks
+  Related:    5 objects, 0 Pods, 0 Events
+
+LIFECYCLE
+  STAGE                 STATE        REASON
+  subject               complete     SubjectFound
+  workload-creation     complete     WorkloadFound
+  queue-resolution      complete     QueueResolved
+  quota-reservation     complete     QuotaReserved
+  admission-checks      blocked      AdmissionCheckRejected
+  controller-handoff    not-started  -
+  pod-scheduling        not-started  -
+  container-startup     not-started  -
+  running               not-started  -
+  terminal              not-started  -
+
+PRIMARY DIAGNOSIS
+  Finding:      f005
+  Reason:       AdmissionCheckRejected
+  Summary:      An admission check rejected the Workload.
+  Explanation:  QueueFlight evaluated the ordered Workload admission-check states separately from quota reservation.
+  Confidence:   structured
+  Evidence:     e005, e007, e006
+
+ADDITIONAL FINDINGS
+  None.
+
+EVIDENCE
+  [e001] Job/research/train-42
+    Category:          "observation"
+    Field:             "object"
+    Value:             "present"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e002] Workload/research/train-42-workload
+    Category:          "relationship"
+    Field:             "lineage"
+    Value:             "verified"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e003] LocalQueue/research/research-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e004] ClusterQueue/shared-cluster-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e005] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=QuotaReserved]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:00Z"
+    Reason:            "QuotaReserved"
+
+  [e006] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=Admitted]"
+    Value:             "False"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:01Z"
+    Reason:            "AdmissionChecks"
+    Message:           "An admission check rejected the Workload."
+
+  [e007] Workload/research/train-42-workload
+    Category:          "status"
+    Field:             "status.admissionChecks[name=policy-check].state"
+    Value:             "Rejected"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T08:00:00Z"
+    Message:           "Synthetic policy rejection for fixture coverage."
+
+SAFE NEXT COMMANDS
+  $ kubectl get jobs.batch -n research -o yaml -- train-42
+  $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
+
+LIMITATIONS
+  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.

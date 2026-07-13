@@ -52,6 +52,16 @@ func FuzzParseSubject(f *testing.F) {
 	f.Add("workloads.kueue.x-k8s.io/example")
 	f.Add("")
 	f.Fuzz(func(t *testing.T, value string) {
-		_, _ = ParseSubject(value)
+		subject, err := ParseSubject(value)
+		if err != nil {
+			return
+		}
+		reparsed, err := ParseSubject(subject.String())
+		if err != nil {
+			t.Fatalf("canonical subject %q cannot be reparsed: %v", subject.String(), err)
+		}
+		if reparsed != subject {
+			t.Fatalf("canonical reparse differs: got %#v, want %#v", reparsed, subject)
+		}
 	})
 }

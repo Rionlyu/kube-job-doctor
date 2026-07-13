@@ -113,6 +113,9 @@ func Decode(reader io.Reader) (v1alpha1.WorkloadSnapshot, error) {
 	if int64(len(data)) > MaxSize {
 		return v1alpha1.WorkloadSnapshot{}, ErrTooLarge
 	}
+	if err := rejectExplicitNull(data); err != nil {
+		return v1alpha1.WorkloadSnapshot{}, err
+	}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
@@ -135,6 +138,22 @@ func Decode(reader io.Reader) (v1alpha1.WorkloadSnapshot, error) {
 	}
 	Normalize(&out)
 	return out, nil
+}
+
+func rejectExplicitNull(data []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	for {
+		token, err := decoder.Token()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return nil // The strict typed decoder reports malformed JSON with context.
+		}
+		if token == nil {
+			return errors.New("decode snapshot: explicit null values are not allowed")
+		}
+	}
 }
 
 // ReadFile reads a snapshot with the same bounded strict behavior as Decode.

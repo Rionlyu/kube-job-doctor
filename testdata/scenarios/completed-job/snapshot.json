@@ -1,0 +1,376 @@
+{
+  "apiVersion": "queueflight.dev/v1alpha1",
+  "kind": "WorkloadSnapshot",
+  "schemaVersion": "v1alpha1",
+  "toolVersion": "v0.1.0-fixture",
+  "collectionTime": "2026-07-13T08:00:00Z",
+  "sourceContext": "context:sha256:0000000000000000",
+  "subject": {
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "namespace": "research",
+    "name": "train-42",
+    "uid": "job-uid"
+  },
+  "kubernetesServerVersion": "v1.36.1",
+  "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
+  "digestAlgorithm": "sha256",
+  "digest": "9620a1f0ddd4680c42521c08a00daa84d1dc1d55066f111c39fe568e00b6308d",
+  "resolution": {
+    "jobOwnerState": "found",
+    "workloadState": "found",
+    "workloadCandidates": [],
+    "queueName": "research-queue",
+    "queueNameSource": "workload",
+    "localQueueState": "found",
+    "clusterQueueState": "found",
+    "resourceFlavorsState": "found",
+    "admissionChecksState": "absent",
+    "podsState": "found",
+    "eventsState": "found"
+  },
+  "job": {
+    "reference": {
+      "apiVersion": "batch/v1",
+      "kind": "Job",
+      "namespace": "research",
+      "name": "train-42",
+      "uid": "job-uid"
+    },
+    "creationTime": "2026-07-13T07:55:00Z",
+    "generation": 1,
+    "queueNameLabel": "research-queue",
+    "suspend": false,
+    "conditions": [
+      {
+        "type": "Complete",
+        "status": "True",
+        "reason": "CompletionsReached",
+        "message": "The synthetic Job completed.",
+        "lastTransitionTime": "2026-07-13T08:00:00Z"
+      }
+    ],
+    "status": {
+      "active": 0,
+      "succeeded": 1,
+      "failed": 0
+    },
+    "podTemplate": {
+      "schedulerName": "default-scheduler",
+      "nodeSelector": [],
+      "tolerations": [],
+      "affinity": {
+        "nodeAffinityPresent": false,
+        "podAffinityPresent": false,
+        "podAntiAffinityPresent": false,
+        "requiredTermCount": 0,
+        "preferredTermCount": 0
+      },
+      "topologySpread": [],
+      "containers": [
+        {
+          "name": "trainer",
+          "imageDigest": "sha256:0123456789abcdef",
+          "requests": [
+            {
+              "name": "cpu",
+              "value": "1"
+            },
+            {
+              "name": "nvidia.com/gpu",
+              "value": "1"
+            }
+          ],
+          "limits": [
+            {
+              "name": "nvidia.com/gpu",
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "workload": {
+    "reference": {
+      "apiVersion": "kueue.x-k8s.io/v1beta2",
+      "kind": "Workload",
+      "namespace": "research",
+      "name": "train-42-workload",
+      "uid": "workload-uid"
+    },
+    "creationTime": "2026-07-13T07:55:01Z",
+    "generation": 1,
+    "queueName": "research-queue",
+    "owners": [
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "train-42",
+        "uid": "job-uid",
+        "controller": true
+      }
+    ],
+    "podSets": [
+      {
+        "name": "main",
+        "count": 1,
+        "scheduling": {
+          "schedulerName": "default-scheduler",
+          "nodeSelector": [],
+          "tolerations": [],
+          "affinity": {
+            "nodeAffinityPresent": false,
+            "podAffinityPresent": false,
+            "podAntiAffinityPresent": false,
+            "requiredTermCount": 0,
+            "preferredTermCount": 0
+          },
+          "topologySpread": [],
+          "containers": [
+            {
+              "name": "trainer",
+              "imageDigest": "sha256:0123456789abcdef",
+              "requests": [
+                {
+                  "name": "cpu",
+                  "value": "1"
+                },
+                {
+                  "name": "nvidia.com/gpu",
+                  "value": "1"
+                }
+              ],
+              "limits": [
+                {
+                  "name": "nvidia.com/gpu",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "type": "Admitted",
+        "status": "True",
+        "reason": "Admitted",
+        "lastTransitionTime": "2026-07-13T07:56:01Z",
+        "observedGeneration": 1
+      },
+      {
+        "type": "QuotaReserved",
+        "status": "True",
+        "reason": "QuotaReserved",
+        "lastTransitionTime": "2026-07-13T07:56:00Z",
+        "observedGeneration": 1
+      }
+    ],
+    "clusterQueue": "shared-cluster-queue",
+    "assignments": [
+      {
+        "name": "main",
+        "flavors": [
+          {
+            "resource": "cpu",
+            "flavor": "default-flavor"
+          },
+          {
+            "resource": "nvidia.com/gpu",
+            "flavor": "default-flavor"
+          }
+        ],
+        "resourceUsage": [
+          {
+            "name": "cpu",
+            "value": "1"
+          },
+          {
+            "name": "nvidia.com/gpu",
+            "value": "1"
+          }
+        ]
+      }
+    ],
+    "admissionChecks": []
+  },
+  "localQueue": {
+    "reference": {
+      "apiVersion": "kueue.x-k8s.io/v1beta2",
+      "kind": "LocalQueue",
+      "namespace": "research",
+      "name": "research-queue",
+      "uid": "localqueue-uid"
+    },
+    "clusterQueue": "shared-cluster-queue",
+    "conditions": [
+      {
+        "type": "Active",
+        "status": "True",
+        "reason": "Ready",
+        "lastTransitionTime": "2026-07-13T07:54:00Z"
+      }
+    ],
+    "reservations": [
+      {
+        "name": "cpu",
+        "value": "1"
+      },
+      {
+        "name": "nvidia.com/gpu",
+        "value": "1"
+      }
+    ]
+  },
+  "clusterQueue": {
+    "reference": {
+      "apiVersion": "kueue.x-k8s.io/v1beta2",
+      "kind": "ClusterQueue",
+      "name": "shared-cluster-queue",
+      "uid": "clusterqueue-uid"
+    },
+    "conditions": [
+      {
+        "type": "Active",
+        "status": "True",
+        "reason": "Ready",
+        "lastTransitionTime": "2026-07-13T07:54:00Z"
+      }
+    ],
+    "admissionChecks": [],
+    "quotas": [
+      {
+        "flavor": "default-flavor",
+        "resources": [
+          {
+            "resource": "cpu",
+            "nominalQuota": "100"
+          },
+          {
+            "resource": "nvidia.com/gpu",
+            "nominalQuota": "4"
+          }
+        ]
+      }
+    ]
+  },
+  "resourceFlavors": [
+    {
+      "reference": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "ResourceFlavor",
+        "name": "default-flavor",
+        "uid": "flavor-uid"
+      },
+      "nodeLabels": [
+        {
+          "key": "node.kubernetes.io/instance-type",
+          "value": "synthetic"
+        }
+      ],
+      "nodeTaints": [],
+      "tolerations": []
+    }
+  ],
+  "admissionChecks": [],
+  "pods": [
+    {
+      "reference": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "namespace": "research",
+        "name": "train-42-main-abcde",
+        "uid": "pod-uid"
+      },
+      "creationTime": "2026-07-13T07:56:02Z",
+      "owners": [
+        {
+          "apiVersion": "batch/v1",
+          "kind": "Job",
+          "name": "train-42",
+          "uid": "job-uid",
+          "controller": true
+        }
+      ],
+      "phase": "Succeeded",
+      "hasNominatedNode": false,
+      "podScheduled": {
+        "type": "PodScheduled",
+        "status": "True",
+        "reason": "Scheduled",
+        "lastTransitionTime": "2026-07-13T07:56:03Z"
+      },
+      "containerStatuses": [
+        {
+          "name": "trainer",
+          "ready": false,
+          "restartCount": 0,
+          "terminatedReason": "Completed",
+          "terminatedExitCode": 0
+        }
+      ],
+      "scheduling": {
+        "schedulerName": "default-scheduler",
+        "nodeSelector": [],
+        "tolerations": [],
+        "affinity": {
+          "nodeAffinityPresent": false,
+          "podAffinityPresent": false,
+          "podAntiAffinityPresent": false,
+          "requiredTermCount": 0,
+          "preferredTermCount": 0
+        },
+        "topologySpread": [],
+        "containers": [
+          {
+            "name": "trainer",
+            "imageDigest": "sha256:0123456789abcdef",
+            "requests": [
+              {
+                "name": "cpu",
+                "value": "1"
+              },
+              {
+                "name": "nvidia.com/gpu",
+                "value": "1"
+              }
+            ],
+            "limits": [
+              {
+                "name": "nvidia.com/gpu",
+                "value": "1"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "reference": {
+        "apiVersion": "v1",
+        "kind": "Event",
+        "namespace": "research",
+        "name": "train-42-failed-scheduling.18f0000000000000",
+        "uid": "event-uid"
+      },
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "namespace": "research",
+        "name": "train-42-main-abcde",
+        "uid": "pod-uid"
+      },
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/4 nodes are available: 4 Insufficient cpu.",
+      "messageRedacted": false,
+      "count": 1,
+      "observedTime": "2026-07-13T07:56:04Z",
+      "reportingController": "default-scheduler"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -108,6 +109,10 @@ func TestDecodeRejectsUnknownTrailingAndTamperedContent(t *testing.T) {
 			name: "null required array",
 			data: bytes.Replace(data, []byte(`"events": []`), []byte(`"events": null`), 1),
 		},
+		{
+			name: "null optional scalar",
+			data: bytes.Replace(data, []byte(`"creationTime": "2026-07-13T07:59:00Z"`), []byte(`"creationTime": null`), 1),
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -119,6 +124,80 @@ func TestDecodeRejectsUnknownTrailingAndTamperedContent(t *testing.T) {
 				t.Fatalf("Decode() error = %v, want errors.Is(%v)", err, test.want)
 			}
 		})
+	}
+}
+
+func TestSealRejectsInvalidNestedTimestamps(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(*v1alpha1.WorkloadSnapshot)
+	}{
+		{name: "job creation", edit: func(snapshot *v1alpha1.WorkloadSnapshot) { snapshot.Job.CreationTime = "yesterday" }},
+		{name: "workload creation", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			addTestWorkload(snapshot)
+			snapshot.Workload.CreationTime = "yesterday"
+		}},
+		{name: "pod creation", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Pods = []v1alpha1.Pod{{CreationTime: "yesterday"}}
+		}},
+		{name: "admission check transition", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			addTestWorkload(snapshot)
+			snapshot.Workload.AdmissionChecks = []v1alpha1.WorkloadAdmissionCheck{{
+				Name: "check", State: "Pending", LastTransitionTime: "yesterday", PodSetNames: []string{},
+			}}
+		}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			snapshot := testSnapshot()
+			test.edit(&snapshot)
+			if _, err := Seal(snapshot); err == nil {
+				t.Fatal("Seal() accepted an invalid timestamp")
+			}
+		})
+	}
+}
+
+func TestSealRejectsUnsafeRedactionMarkers(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(*v1alpha1.WorkloadSnapshot)
+	}{
+		{name: "source context", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.SourceContext = "production-cluster"
+		}},
+		{name: "image", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Job.PodTemplate.Containers = []v1alpha1.ContainerResources{{
+				Name: "trainer", ImageDigest: "private.registry/team/image:secret",
+			}}
+		}},
+		{name: "container waiting message", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Pods = []v1alpha1.Pod{{ContainerStatuses: []v1alpha1.ContainerStatus{{
+				Name: "trainer", WaitingMessage: "registry credentials rejected",
+			}}}}
+		}},
+		{name: "redacted event", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Events = []v1alpha1.Event{{MessageRedacted: true, Message: "sensitive scheduler text"}}
+		}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			snapshot := testSnapshot()
+			test.edit(&snapshot)
+			if _, err := Seal(snapshot); err == nil {
+				t.Fatal("Seal() accepted an unsafe redaction marker")
+			}
+		})
+	}
+}
+
+func addTestWorkload(snapshot *v1alpha1.WorkloadSnapshot) {
+	snapshot.Resolution.WorkloadState = v1alpha1.ResolutionFound
+	snapshot.Workload = &v1alpha1.Workload{
+		Reference: v1alpha1.ObjectReference{
+			APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "Workload",
+			Namespace: "research", Name: "train-42-workload",
+		},
 	}
 }
 
@@ -201,6 +280,28 @@ func TestRedaction(t *testing.T) {
 	}
 	if got := RedactImage(""); got != "" {
 		t.Fatalf("RedactImage(empty) = %q", got)
+	}
+}
+
+func BenchmarkSealAndMarshal(b *testing.B) {
+	input := testSnapshot()
+	input.Events = make([]v1alpha1.Event, 2000)
+	for index := range input.Events {
+		input.Events[index] = testEvent(
+			fmt.Sprintf("event-%04d", index),
+			"2026-07-13T08:00:00Z",
+		)
+	}
+	input.Resolution.EventsState = v1alpha1.ResolutionFound
+	b.ReportAllocs()
+	for b.Loop() {
+		sealed, err := Seal(input)
+		if err != nil {
+			b.Fatal(err)
+		}
+		if _, err := Marshal(sealed); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 

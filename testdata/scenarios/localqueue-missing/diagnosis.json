@@ -1,0 +1,267 @@
+{
+  "apiVersion": "queueflight.dev/v1alpha1",
+  "kind": "Diagnosis",
+  "schemaVersion": "v1alpha1",
+  "toolVersion": "v0.1.0-fixture",
+  "generatedAt": "2026-07-13T08:00:00Z",
+  "source": "snapshot",
+  "subject": {
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "namespace": "research",
+    "name": "train-42",
+    "uid": "job-uid"
+  },
+  "relatedObjects": {
+    "references": [
+      {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "Workload",
+        "namespace": "research",
+        "name": "train-42-workload",
+        "uid": "workload-uid"
+      }
+    ],
+    "podCount": 0,
+    "eventCount": 0
+  },
+  "outcome": "blocked",
+  "currentStage": "queue-resolution",
+  "primaryFindingId": "f003",
+  "stages": [
+    {
+      "stage": "subject",
+      "state": "complete",
+      "reason": "SubjectFound",
+      "summary": "The requested subject was collected.",
+      "evidenceIds": [
+        "e001"
+      ]
+    },
+    {
+      "stage": "workload-creation",
+      "state": "complete",
+      "reason": "WorkloadFound",
+      "summary": "A UID-verified Workload was found.",
+      "evidenceIds": [
+        "e002"
+      ]
+    },
+    {
+      "stage": "queue-resolution",
+      "state": "blocked",
+      "reason": "LocalQueueNotFound",
+      "summary": "The referenced LocalQueue was not found.",
+      "evidenceIds": [
+        "e003"
+      ]
+    },
+    {
+      "stage": "quota-reservation",
+      "state": "waiting",
+      "reason": "PendingEvaluation",
+      "summary": "The Workload is pending Kueue evaluation.",
+      "evidenceIds": [
+        "e004"
+      ]
+    },
+    {
+      "stage": "admission-checks",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "Admission checks are not assessed before quota is reserved.",
+      "evidenceIds": []
+    },
+    {
+      "stage": "controller-handoff",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "The controller handoff starts only after admission.",
+      "evidenceIds": []
+    },
+    {
+      "stage": "pod-scheduling",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "Pod scheduling starts after the admitted Job is unsuspended.",
+      "evidenceIds": []
+    },
+    {
+      "stage": "container-startup",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "Container startup follows Pod scheduling.",
+      "evidenceIds": []
+    },
+    {
+      "stage": "running",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "No current running Pod was observed.",
+      "evidenceIds": []
+    },
+    {
+      "stage": "terminal",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "No terminal condition is True.",
+      "evidenceIds": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "f001",
+      "reason": "SubjectFound",
+      "stage": "subject",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "observed",
+      "summary": "The requested subject exists.",
+      "explanation": "QueueFlight collected the requested object by exact namespace and name.",
+      "evidenceIds": [
+        "e001"
+      ],
+      "suggestedCommands": [
+        "kubectl get jobs.batch -n research -o yaml -- train-42"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "f002",
+      "reason": "WorkloadFound",
+      "stage": "workload-creation",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "observed",
+      "summary": "The Kueue Workload was found.",
+      "explanation": "QueueFlight verified the supported subject or controller-owner relationship.",
+      "evidenceIds": [
+        "e002"
+      ],
+      "suggestedCommands": [
+        "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "f003",
+      "reason": "LocalQueueNotFound",
+      "stage": "queue-resolution",
+      "state": "blocked",
+      "outcomeContribution": "blocked",
+      "severity": "error",
+      "confidence": "observed",
+      "summary": "The referenced LocalQueue does not exist.",
+      "explanation": "QueueFlight performed an exact namespaced LocalQueue read.",
+      "evidenceIds": [
+        "e003"
+      ],
+      "suggestedCommands": [
+        "kubectl get jobs.batch -n research -o yaml -- train-42"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "f004",
+      "reason": "PendingEvaluation",
+      "stage": "quota-reservation",
+      "state": "waiting",
+      "outcomeContribution": "waiting",
+      "severity": "warning",
+      "confidence": "structured",
+      "summary": "The Workload is pending Kueue evaluation.",
+      "explanation": "The QuotaReserved condition is False. Upstream reason: PendingEvaluation; its message is preserved in evidence.",
+      "evidenceIds": [
+        "e004"
+      ],
+      "suggestedCommands": [
+        "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload"
+      ],
+      "limitations": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e001",
+      "source": {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "namespace": "research",
+        "name": "train-42",
+        "uid": "job-uid"
+      },
+      "category": "observation",
+      "field": "object",
+      "value": "present",
+      "confidence": "observed",
+      "observedAt": "2026-07-13T08:00:00Z",
+      "versionSensitive": false
+    },
+    {
+      "id": "e002",
+      "source": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "Workload",
+        "namespace": "research",
+        "name": "train-42-workload",
+        "uid": "workload-uid"
+      },
+      "category": "relationship",
+      "field": "lineage",
+      "value": "verified",
+      "confidence": "observed",
+      "observedAt": "2026-07-13T08:00:00Z",
+      "versionSensitive": false
+    },
+    {
+      "id": "e003",
+      "source": {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "namespace": "research",
+        "name": "train-42",
+        "uid": "job-uid"
+      },
+      "category": "relationship",
+      "field": "LocalQueue/research-queue",
+      "value": "not found",
+      "confidence": "observed",
+      "observedAt": "2026-07-13T08:00:00Z",
+      "versionSensitive": false
+    },
+    {
+      "id": "e004",
+      "source": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "Workload",
+        "namespace": "research",
+        "name": "train-42-workload",
+        "uid": "workload-uid"
+      },
+      "category": "condition",
+      "field": "status.conditions[type=QuotaReserved]",
+      "value": "False",
+      "confidence": "structured",
+      "observedAt": "2026-07-13T07:56:00Z",
+      "rawReason": "PendingEvaluation",
+      "rawMessage": "The Workload has not entered a ClusterQueue.",
+      "versionSensitive": false
+    }
+  ],
+  "suggestedCommands": [
+    "kubectl get jobs.batch -n research -o yaml -- train-42",
+    "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload"
+  ],
+  "limitations": [
+    "QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
+    "QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation."
+  ],
+  "compatibility": {
+    "kubernetesServerVersion": "v1.36.1",
+    "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
+    "snapshotVersion": "v1alpha1"
+  },
+  "snapshotDigest": "ea64f768f891137363707879c8f8311577fd369c01b1b2bf184dbafdf26d1ef5"
+}

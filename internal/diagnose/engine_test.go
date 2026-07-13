@@ -389,6 +389,11 @@ func TestDeterminismImmutabilityAndCancellation(t *testing.T) {
 
 func baseSnapshot(t *testing.T) v1alpha1.WorkloadSnapshot {
 	t.Helper()
+	return baseSnapshotTB(t)
+}
+
+func baseSnapshotTB(t testing.TB) v1alpha1.WorkloadSnapshot {
+	t.Helper()
 	suspend := false
 	snapshot := v1alpha1.WorkloadSnapshot{
 		APIVersion:      v1alpha1.APIVersion,
@@ -450,10 +455,15 @@ func baseSnapshot(t *testing.T) v1alpha1.WorkloadSnapshot {
 		}},
 		Events: []v1alpha1.Event{},
 	}
-	return reseal(t, snapshot)
+	return resealTB(t, snapshot)
 }
 
 func reseal(t *testing.T, snapshot v1alpha1.WorkloadSnapshot) v1alpha1.WorkloadSnapshot {
+	t.Helper()
+	return resealTB(t, snapshot)
+}
+
+func resealTB(t testing.TB, snapshot v1alpha1.WorkloadSnapshot) v1alpha1.WorkloadSnapshot {
 	t.Helper()
 	snapshot.Digest = ""
 	sealed, err := snapshotio.Seal(snapshot)

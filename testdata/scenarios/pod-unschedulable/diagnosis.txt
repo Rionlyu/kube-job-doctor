@@ -1,0 +1,123 @@
+QUEUEFLIGHT
+  Version:          v0.1.0-fixture
+  Source:           snapshot
+  Evidence time:    2026-07-13T08:00:00Z
+  Snapshot digest:  sha256:583dacd64d7a5a126ba189b288dd20ec4d23d20d0bde867615606b711a81ce56
+
+SUBJECT
+  Kind:       Job
+  Namespace:  research
+  Name:       train-42
+  Outcome:    BLOCKED
+  Stage:      pod-scheduling
+  Related:    6 objects, 1 Pods, 1 Events
+
+LIFECYCLE
+  STAGE                 STATE        REASON
+  subject               complete     SubjectFound
+  workload-creation     complete     WorkloadFound
+  queue-resolution      complete     QueueResolved
+  quota-reservation     complete     QuotaReserved
+  admission-checks      complete     AdmissionChecksReady
+  controller-handoff    complete     JobUnsuspended
+  pod-scheduling        blocked      InsufficientResources
+  container-startup     not-started  -
+  running               not-started  -
+  terminal              not-started  -
+
+PRIMARY DIAGNOSIS
+  Finding:      f007
+  Reason:       InsufficientResources
+  Summary:      A Pod is unschedulable because the scheduler reported insufficient resources.
+  Explanation:  The newest FailedScheduling Event contains an insufficient-resource fragment for "nvidia.com/gpu".
+  Confidence:   message-derived
+  Evidence:     e008, e009
+
+ADDITIONAL FINDINGS
+  None.
+
+EVIDENCE
+  [e001] Job/research/train-42
+    Category:          "observation"
+    Field:             "object"
+    Value:             "present"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e002] Workload/research/train-42-workload
+    Category:          "relationship"
+    Field:             "lineage"
+    Value:             "verified"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e003] LocalQueue/research/research-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e004] ClusterQueue/shared-cluster-queue
+    Category:          "condition"
+    Field:             "status.conditions[type=Active]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:54:00Z"
+    Reason:            "Ready"
+
+  [e005] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=QuotaReserved]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:00Z"
+    Reason:            "QuotaReserved"
+
+  [e006] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=Admitted]"
+    Value:             "True"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:01Z"
+    Reason:            "Admitted"
+
+  [e007] Job/research/train-42
+    Category:          "spec"
+    Field:             "spec.suspend"
+    Value:             "false"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e008] Pod/research/train-42-main-abcde
+    Category:          "condition"
+    Field:             "status.conditions[type=PodScheduled]"
+    Value:             "False"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T08:00:00Z"
+    Reason:            "Unschedulable"
+    Message:           "The scheduler could not place the Pod."
+
+  [e009] Event/research/train-42-failed-scheduling.18f0000000000000
+    Category:          "event"
+    Field:             "reason/message"
+    Value:             "FailedScheduling"
+    Confidence:        "message-derived"
+    Observed:          "2026-07-13T07:56:04Z"
+    Reason:            "FailedScheduling"
+    Message:           "0/4 nodes are available: 4 Insufficient nvidia.com/gpu."
+    Version-sensitive: "yes"
+
+SAFE NEXT COMMANDS
+  $ kubectl get jobs.batch -n research -o yaml -- train-42
+  $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
+  $ kubectl describe pod -n research -- train-42-main-abcde
+  $ kubectl get events -n research --field-selector involvedObject.uid=pod-uid
+
+LIMITATIONS
+  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - Kubernetes and Kueue message classifications are version-sensitive; the raw condition or Event evidence is preserved unless Event messages were redacted.
+  - This subcategory is parsed from a version-sensitive scheduler Event message.
+  - QueueFlight does not collect Nodes, simulate kube-scheduler, or claim resource fragmentation.

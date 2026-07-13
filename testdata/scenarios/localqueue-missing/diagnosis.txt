@@ -1,0 +1,80 @@
+QUEUEFLIGHT
+  Version:          v0.1.0-fixture
+  Source:           snapshot
+  Evidence time:    2026-07-13T08:00:00Z
+  Snapshot digest:  sha256:ea64f768f891137363707879c8f8311577fd369c01b1b2bf184dbafdf26d1ef5
+
+SUBJECT
+  Kind:       Job
+  Namespace:  research
+  Name:       train-42
+  Outcome:    BLOCKED
+  Stage:      queue-resolution
+  Related:    1 objects, 0 Pods, 0 Events
+
+LIFECYCLE
+  STAGE                 STATE        REASON
+  subject               complete     SubjectFound
+  workload-creation     complete     WorkloadFound
+  queue-resolution      blocked      LocalQueueNotFound
+  quota-reservation     waiting      PendingEvaluation
+  admission-checks      not-started  -
+  controller-handoff    not-started  -
+  pod-scheduling        not-started  -
+  container-startup     not-started  -
+  running               not-started  -
+  terminal              not-started  -
+
+PRIMARY DIAGNOSIS
+  Finding:      f003
+  Reason:       LocalQueueNotFound
+  Summary:      The referenced LocalQueue does not exist.
+  Explanation:  QueueFlight performed an exact namespaced LocalQueue read.
+  Confidence:   observed
+  Evidence:     e003
+
+ADDITIONAL FINDINGS
+  [f004] WARNING PendingEvaluation (quota-reservation/waiting)
+    The Workload is pending Kueue evaluation.
+    The QuotaReserved condition is False. Upstream reason: PendingEvaluation; its message is preserved in evidence.
+    Confidence: structured
+    Evidence: e004
+
+EVIDENCE
+  [e001] Job/research/train-42
+    Category:          "observation"
+    Field:             "object"
+    Value:             "present"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e002] Workload/research/train-42-workload
+    Category:          "relationship"
+    Field:             "lineage"
+    Value:             "verified"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e003] Job/research/train-42
+    Category:          "relationship"
+    Field:             "LocalQueue/research-queue"
+    Value:             "not found"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e004] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=QuotaReserved]"
+    Value:             "False"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:00Z"
+    Reason:            "PendingEvaluation"
+    Message:           "The Workload has not entered a ClusterQueue."
+
+SAFE NEXT COMMANDS
+  $ kubectl get jobs.batch -n research -o yaml -- train-42
+  $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
+
+LIMITATIONS
+  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.

@@ -1,0 +1,456 @@
+{
+  "apiVersion": "queueflight.dev/v1alpha1",
+  "kind": "Diagnosis",
+  "schemaVersion": "v1alpha1",
+  "toolVersion": "v0.1.0-fixture",
+  "generatedAt": "2026-07-13T08:00:00Z",
+  "source": "snapshot",
+  "subject": {
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "namespace": "research",
+    "name": "train-42",
+    "uid": "job-uid"
+  },
+  "relatedObjects": {
+    "references": [
+      {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "Workload",
+        "namespace": "research",
+        "name": "train-42-workload",
+        "uid": "workload-uid"
+      },
+      {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "LocalQueue",
+        "namespace": "research",
+        "name": "research-queue",
+        "uid": "localqueue-uid"
+      },
+      {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "ClusterQueue",
+        "name": "shared-cluster-queue",
+        "uid": "clusterqueue-uid"
+      },
+      {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "ResourceFlavor",
+        "name": "default-flavor",
+        "uid": "flavor-uid"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "namespace": "research",
+        "name": "train-42-main-abcde",
+        "uid": "pod-uid"
+      }
+    ],
+    "podCount": 1,
+    "eventCount": 0
+  },
+  "outcome": "blocked",
+  "currentStage": "container-startup",
+  "primaryFindingId": "f008",
+  "stages": [
+    {
+      "stage": "subject",
+      "state": "complete",
+      "reason": "SubjectFound",
+      "summary": "The requested subject was collected.",
+      "evidenceIds": [
+        "e001"
+      ]
+    },
+    {
+      "stage": "workload-creation",
+      "state": "complete",
+      "reason": "WorkloadFound",
+      "summary": "A UID-verified Workload was found.",
+      "evidenceIds": [
+        "e002"
+      ]
+    },
+    {
+      "stage": "queue-resolution",
+      "state": "complete",
+      "reason": "QueueResolved",
+      "summary": "The LocalQueue and ClusterQueue are active.",
+      "evidenceIds": [
+        "e003",
+        "e004"
+      ]
+    },
+    {
+      "stage": "quota-reservation",
+      "state": "complete",
+      "reason": "QuotaReserved",
+      "summary": "Quota is reserved.",
+      "evidenceIds": [
+        "e005"
+      ]
+    },
+    {
+      "stage": "admission-checks",
+      "state": "complete",
+      "reason": "AdmissionChecksReady",
+      "summary": "Admission checks are ready.",
+      "evidenceIds": [
+        "e005",
+        "e006"
+      ]
+    },
+    {
+      "stage": "controller-handoff",
+      "state": "complete",
+      "reason": "JobUnsuspended",
+      "summary": "The Job is unsuspended.",
+      "evidenceIds": [
+        "e006",
+        "e007"
+      ]
+    },
+    {
+      "stage": "pod-scheduling",
+      "state": "complete",
+      "reason": "PodsCreated",
+      "summary": "At least one current Pod reached scheduling.",
+      "evidenceIds": [
+        "e008"
+      ]
+    },
+    {
+      "stage": "container-startup",
+      "state": "blocked",
+      "reason": "ImagePullFailed",
+      "summary": "Container \"trainer\" cannot pull its image.",
+      "evidenceIds": [
+        "e009"
+      ]
+    },
+    {
+      "stage": "running",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "No current running Pod was observed.",
+      "evidenceIds": []
+    },
+    {
+      "stage": "terminal",
+      "state": "not-started",
+      "reason": "Unknown",
+      "summary": "No terminal condition is True.",
+      "evidenceIds": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "f001",
+      "reason": "SubjectFound",
+      "stage": "subject",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "observed",
+      "summary": "The requested subject exists.",
+      "explanation": "QueueFlight collected the requested object by exact namespace and name.",
+      "evidenceIds": [
+        "e001"
+      ],
+      "suggestedCommands": [
+        "kubectl get jobs.batch -n research -o yaml -- train-42"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "f002",
+      "reason": "WorkloadFound",
+      "stage": "workload-creation",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "observed",
+      "summary": "The Kueue Workload was found.",
+      "explanation": "QueueFlight verified the supported subject or controller-owner relationship.",
+      "evidenceIds": [
+        "e002"
+      ],
+      "suggestedCommands": [
+        "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "f003",
+      "reason": "QueueResolved",
+      "stage": "queue-resolution",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "structured",
+      "summary": "The queue path is active.",
+      "explanation": "Both queue Active conditions are True.",
+      "evidenceIds": [
+        "e003",
+        "e004"
+      ],
+      "suggestedCommands": [],
+      "limitations": []
+    },
+    {
+      "id": "f004",
+      "reason": "QuotaReserved",
+      "stage": "quota-reservation",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "structured",
+      "summary": "The Workload has reserved quota.",
+      "explanation": "The QuotaReserved condition is True.",
+      "evidenceIds": [
+        "e005"
+      ],
+      "suggestedCommands": [],
+      "limitations": []
+    },
+    {
+      "id": "f005",
+      "reason": "AdmissionChecksReady",
+      "stage": "admission-checks",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "structured",
+      "summary": "Admission checks are ready.",
+      "explanation": "QueueFlight evaluated the ordered Workload admission-check states separately from quota reservation.",
+      "evidenceIds": [
+        "e005",
+        "e006"
+      ],
+      "suggestedCommands": [
+        "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "f006",
+      "reason": "JobUnsuspended",
+      "stage": "controller-handoff",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "structured",
+      "summary": "The Job controller handoff is complete.",
+      "explanation": "Job spec.suspend has false/default-false semantics.",
+      "evidenceIds": [
+        "e006",
+        "e007"
+      ],
+      "suggestedCommands": [],
+      "limitations": []
+    },
+    {
+      "id": "f007",
+      "reason": "PodsCreated",
+      "stage": "pod-scheduling",
+      "state": "complete",
+      "outcomeContribution": "unknown",
+      "severity": "info",
+      "confidence": "structured",
+      "summary": "Pod scheduling completed.",
+      "explanation": "At least one current Pod has PodScheduled=True or a phase that requires prior scheduling.",
+      "evidenceIds": [
+        "e008"
+      ],
+      "suggestedCommands": [],
+      "limitations": []
+    },
+    {
+      "id": "f008",
+      "reason": "ImagePullFailed",
+      "stage": "container-startup",
+      "state": "blocked",
+      "outcomeContribution": "blocked",
+      "severity": "error",
+      "confidence": "observed",
+      "summary": "Container \"trainer\" cannot pull its image.",
+      "explanation": "The current container waiting reason is ImagePullBackOff; the image reference remains redacted.",
+      "evidenceIds": [
+        "e009"
+      ],
+      "suggestedCommands": [
+        "kubectl describe pod -n research -- train-42-main-abcde",
+        "kubectl get events -n research --field-selector involvedObject.uid=pod-uid"
+      ],
+      "limitations": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e001",
+      "source": {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "namespace": "research",
+        "name": "train-42",
+        "uid": "job-uid"
+      },
+      "category": "observation",
+      "field": "object",
+      "value": "present",
+      "confidence": "observed",
+      "observedAt": "2026-07-13T08:00:00Z",
+      "versionSensitive": false
+    },
+    {
+      "id": "e002",
+      "source": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "Workload",
+        "namespace": "research",
+        "name": "train-42-workload",
+        "uid": "workload-uid"
+      },
+      "category": "relationship",
+      "field": "lineage",
+      "value": "verified",
+      "confidence": "observed",
+      "observedAt": "2026-07-13T08:00:00Z",
+      "versionSensitive": false
+    },
+    {
+      "id": "e003",
+      "source": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "LocalQueue",
+        "namespace": "research",
+        "name": "research-queue",
+        "uid": "localqueue-uid"
+      },
+      "category": "condition",
+      "field": "status.conditions[type=Active]",
+      "value": "True",
+      "confidence": "structured",
+      "observedAt": "2026-07-13T07:54:00Z",
+      "rawReason": "Ready",
+      "versionSensitive": false
+    },
+    {
+      "id": "e004",
+      "source": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "ClusterQueue",
+        "name": "shared-cluster-queue",
+        "uid": "clusterqueue-uid"
+      },
+      "category": "condition",
+      "field": "status.conditions[type=Active]",
+      "value": "True",
+      "confidence": "structured",
+      "observedAt": "2026-07-13T07:54:00Z",
+      "rawReason": "Ready",
+      "versionSensitive": false
+    },
+    {
+      "id": "e005",
+      "source": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "Workload",
+        "namespace": "research",
+        "name": "train-42-workload",
+        "uid": "workload-uid"
+      },
+      "category": "condition",
+      "field": "status.conditions[type=QuotaReserved]",
+      "value": "True",
+      "confidence": "structured",
+      "observedAt": "2026-07-13T07:56:00Z",
+      "rawReason": "QuotaReserved",
+      "versionSensitive": false
+    },
+    {
+      "id": "e006",
+      "source": {
+        "apiVersion": "kueue.x-k8s.io/v1beta2",
+        "kind": "Workload",
+        "namespace": "research",
+        "name": "train-42-workload",
+        "uid": "workload-uid"
+      },
+      "category": "condition",
+      "field": "status.conditions[type=Admitted]",
+      "value": "True",
+      "confidence": "structured",
+      "observedAt": "2026-07-13T07:56:01Z",
+      "rawReason": "Admitted",
+      "versionSensitive": false
+    },
+    {
+      "id": "e007",
+      "source": {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "namespace": "research",
+        "name": "train-42",
+        "uid": "job-uid"
+      },
+      "category": "spec",
+      "field": "spec.suspend",
+      "value": "false",
+      "confidence": "structured",
+      "observedAt": "2026-07-13T08:00:00Z",
+      "versionSensitive": false
+    },
+    {
+      "id": "e008",
+      "source": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "namespace": "research",
+        "name": "train-42-main-abcde",
+        "uid": "pod-uid"
+      },
+      "category": "condition",
+      "field": "status.conditions[type=PodScheduled]",
+      "value": "True",
+      "confidence": "structured",
+      "observedAt": "2026-07-13T07:56:03Z",
+      "rawReason": "Scheduled",
+      "versionSensitive": false
+    },
+    {
+      "id": "e009",
+      "source": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "namespace": "research",
+        "name": "train-42-main-abcde",
+        "uid": "pod-uid"
+      },
+      "category": "status",
+      "field": "status.containerStatuses[name=trainer].state",
+      "value": "ImagePullBackOff",
+      "confidence": "observed",
+      "observedAt": "2026-07-13T08:00:00Z",
+      "versionSensitive": false
+    }
+  ],
+  "suggestedCommands": [
+    "kubectl get jobs.batch -n research -o yaml -- train-42",
+    "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload",
+    "kubectl describe pod -n research -- train-42-main-abcde",
+    "kubectl get events -n research --field-selector involvedObject.uid=pod-uid"
+  ],
+  "limitations": [
+    "QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
+    "QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation."
+  ],
+  "compatibility": {
+    "kubernetesServerVersion": "v1.36.1",
+    "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
+    "snapshotVersion": "v1alpha1"
+  },
+  "snapshotDigest": "4ef4025b51a93f9184cb7768bb436b501889d58c832df30f2c532d2f77264b3f"
+}
