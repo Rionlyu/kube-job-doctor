@@ -117,8 +117,9 @@ type Job struct {
 
 // PodSetSummary records the Workload PodSet identity and desired count.
 type PodSetSummary struct {
-	Name  string `json:"name"`
-	Count int32  `json:"count"`
+	Name       string         `json:"name"`
+	Count      int32          `json:"count"`
+	Scheduling SchedulingSpec `json:"scheduling"`
 }
 
 // FlavorAssignment records a resource-to-flavor assignment.

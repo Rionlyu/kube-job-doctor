@@ -652,7 +652,7 @@
     "PodSetSummary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "count"],
+      "required": ["name", "count", "scheduling"],
       "properties": {
         "name": {
           "type": "string"
@@ -661,6 +661,9 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 2147483647
+        },
+        "scheduling": {
+          "$ref": "#/$defs/SchedulingSpec"
         }
       }
     },

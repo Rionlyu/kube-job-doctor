@@ -214,6 +214,11 @@ func validateRequiredSlices(in v1alpha1.WorkloadSnapshot) error {
 				return errors.New("workload assignment arrays must not be null")
 			}
 		}
+		for _, podSet := range in.Workload.PodSets {
+			if err := validateSchedulingSlices("workload podSet scheduling", podSet.Scheduling); err != nil {
+				return err
+			}
+		}
 		for _, check := range in.Workload.AdmissionChecks {
 			if check.PodSetNames == nil {
 				return errors.New("workload admission-check podSetNames must not be null")

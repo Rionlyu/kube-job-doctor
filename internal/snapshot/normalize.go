@@ -100,6 +100,9 @@ func normalizeWorkload(workload *v1alpha1.Workload) {
 	workload.CreationTime = normalizeTime(workload.CreationTime)
 	workload.Owners = normalizeOwners(workload.Owners)
 	workload.PodSets = ensure(workload.PodSets)
+	for i := range workload.PodSets {
+		normalizeScheduling(&workload.PodSets[i].Scheduling)
+	}
 	slices.SortFunc(workload.PodSets, func(a, b v1alpha1.PodSetSummary) int {
 		return cmp.Compare(a.Name, b.Name)
 	})
