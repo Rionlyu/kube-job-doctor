@@ -172,27 +172,6 @@ func podCommands(pod v1alpha1.Pod) []string {
 	return commands
 }
 
-func inactive(
-	conditions []v1alpha1.Condition,
-	conditionType string,
-	stopPolicy string,
-) (v1alpha1.Condition, bool, bool) {
-	condition, ok := findCondition(conditions, conditionType)
-	if stopPolicy != "" && stopPolicy != "None" {
-		if !ok {
-			condition = v1alpha1.Condition{
-				Type: conditionType, Status: "False", Reason: "Stopped",
-				Message: "stopPolicy=" + stopPolicy,
-			}
-		}
-		return condition, true, true
-	}
-	if !ok {
-		return v1alpha1.Condition{}, false, false
-	}
-	return condition, conditionFalse(condition), true
-}
-
 func conditionExplanation(prefix string, condition v1alpha1.Condition) string {
 	if condition.Reason == "" && condition.Message == "" {
 		return prefix

@@ -67,7 +67,9 @@ users:
 }
 
 func TestContextMarkerDeterministic(t *testing.T) {
-	if contextMarker("a") != contextMarker("a") {
+	first := contextMarker("a")
+	second := contextMarker(string([]byte{'a'}))
+	if first != second {
 		t.Fatal("context marker is not deterministic")
 	}
 	if contextMarker("a") == contextMarker("b") {

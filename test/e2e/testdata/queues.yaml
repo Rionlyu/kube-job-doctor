@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: __NAMESPACE__
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: queueflight-default
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: queueflight-healthy
+spec:
+  namespaceSelector: {}
+  resourceGroups:
+  - coveredResources: ["cpu"]
+    flavors:
+    - name: queueflight-default
+      resources:
+      - name: cpu
+        nominalQuota: 500m
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: queueflight-quota
+spec:
+  namespaceSelector: {}
+  resourceGroups:
+  - coveredResources: ["cpu"]
+    flavors:
+    - name: queueflight-default
+      resources:
+      - name: cpu
+        nominalQuota: 100m
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: queueflight-unschedulable
+spec:
+  namespaceSelector: {}
+  resourceGroups:
+  - coveredResources: ["queueflight.dev/impossible"]
+    flavors:
+    - name: queueflight-default
+      resources:
+      - name: queueflight.dev/impossible
+        nominalQuota: "1"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: healthy
+  namespace: __NAMESPACE__
+spec:
+  clusterQueue: queueflight-healthy
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: quota
+  namespace: __NAMESPACE__
+spec:
+  clusterQueue: queueflight-quota
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: unschedulable
+  namespace: __NAMESPACE__
+spec:
+  clusterQueue: queueflight-unschedulable

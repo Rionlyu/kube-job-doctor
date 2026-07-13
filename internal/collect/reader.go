@@ -54,7 +54,7 @@ type restServerMetadataReader struct {
 // exposes only the read-only Reader interface.
 func NewReader(config *rest.Config, toolVersion string) (Reader, error) {
 	if config == nil {
-		return nil, errors.New("Kubernetes REST config is required")
+		return nil, errors.New("kubernetes REST config is required")
 	}
 	copyConfig := rest.CopyConfig(config)
 	copyConfig.UserAgent = "queueflight/" + toolVersion
@@ -134,7 +134,7 @@ func (r *restServerMetadataReader) ServerVersion(ctx context.Context) (string, e
 
 func (r *restServerMetadataReader) getJSON(ctx context.Context, path string, output any) error {
 	if r == nil || r.client == nil {
-		return errors.New("Kubernetes metadata REST client is required")
+		return errors.New("kubernetes metadata REST client is required")
 	}
 	data, err := r.client.Get().AbsPath(path).SetHeader("Accept", "application/json").Do(ctx).Raw()
 	if err != nil {
