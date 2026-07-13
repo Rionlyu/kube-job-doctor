@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://queueflight.dev/schemas/queueflight.diagnosis.v1alpha1.schema.json",
+  "title": "QueueFlight Diagnosis v1alpha1",
+  "description": "The stable, evidence-linked QueueFlight diagnosis document.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "schemaVersion",
+    "toolVersion",
+    "generatedAt",
+    "source",
+    "subject",
+    "relatedObjects",
+    "outcome",
+    "currentStage",
+    "primaryFindingId",
+    "stages",
+    "findings",
+    "evidence",
+    "suggestedCommands",
+    "limitations",
+    "compatibility"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "queueflight.dev/v1alpha1"
+    },
+    "kind": {
+      "const": "Diagnosis"
+    },
+    "schemaVersion": {
+      "const": "v1alpha1"
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "$ref": "#/$defs/DiagnosisSource"
+    },
+    "subject": {
+      "$ref": "#/$defs/ObjectReference"
+    },
+    "relatedObjects": {
+      "$ref": "#/$defs/RelatedObjects"
+    },
+    "outcome": {
+      "$ref": "#/$defs/Outcome"
+    },
+    "currentStage": {
+      "$ref": "#/$defs/LifecycleStage"
+    },
+    "primaryFindingId": {
+      "type": "string"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StageAssessment"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      }
+    },
+    "suggestedCommands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "compatibility": {
+      "$ref": "#/$defs/Compatibility"
+    },
+    "snapshotDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "Compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kubernetesServerVersion": {
+          "type": "string"
+        },
+        "kueueApiVersion": {
+          "type": "string"
+        },
+        "snapshotVersion": {
+          "type": "string"
+        }
+      }
+    },
+    "Confidence": {
+      "type": "string",
+      "enum": [
+        "structured",
+        "observed",
+        "message-derived",
+        "inferred",
+        "unknown"
+      ]
+    },
+    "DiagnosisSource": {
+      "type": "string",
+      "enum": ["live", "snapshot"]
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "category",
+        "field",
+        "value",
+        "confidence",
+        "versionSensitive"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "category": {
+          "$ref": "#/$defs/EvidenceCategory"
+        },
+        "field": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rawReason": {
+          "type": "string"
+        },
+        "rawMessage": {
+          "type": "string"
+        },
+        "versionSensitive": {
+          "type": "boolean"
+        }
+      }
+    },
+    "EvidenceCategory": {
+      "type": "string",
+      "enum": [
+        "condition",
+        "status",
+        "spec",
+        "event",
+        "relationship",
+        "observation"
+      ]
+    },
+    "Finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "reason",
+        "stage",
+        "state",
+        "outcomeContribution",
+        "severity",
+        "confidence",
+        "summary",
+        "explanation",
+        "evidenceIds",
+        "suggestedCommands",
+        "limitations"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "stage": {
+          "$ref": "#/$defs/LifecycleStage"
+        },
+        "state": {
+          "$ref": "#/$defs/StageState"
+        },
+        "outcomeContribution": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suggestedCommands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "LifecycleStage": {
+      "type": "string",
+      "enum": [
+        "subject",
+        "workload-creation",
+        "queue-resolution",
+        "quota-reservation",
+        "admission-checks",
+        "controller-handoff",
+        "pod-scheduling",
+        "container-startup",
+        "running",
+        "terminal",
+        "unknown"
+      ]
+    },
+    "ObjectReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "name"],
+      "properties": {
+        "apiVersion": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "uid": {
+          "type": "string"
+        }
+      }
+    },
+    "Outcome": {
+      "type": "string",
+      "enum": [
+        "waiting",
+        "blocked",
+        "running",
+        "succeeded",
+        "failed",
+        "unknown"
+      ]
+    },
+    "ReasonCode": {
+      "type": "string",
+      "enum": [
+        "SubjectFound",
+        "WorkloadFound",
+        "WorkloadNotCreated",
+        "MultipleWorkloadsFound",
+        "QueueResolved",
+        "QueueNameMissing",
+        "LocalQueueNotFound",
+        "LocalQueueInactive",
+        "ClusterQueueNotFound",
+        "ClusterQueueInactive",
+        "QuotaReserved",
+        "WaitingForQuota",
+        "ExceedsMaxQuota",
+        "NoMatchingFlavor",
+        "TopologyPlacementFailed",
+        "WaitingForPreemptedWorkloads",
+        "PendingEvaluation",
+        "WaitingForPodsReady",
+        "QuotaMisconfigured",
+        "WorkloadSuspended",
+        "AdmissionChecksReady",
+        "AdmissionChecksPending",
+        "AdmissionCheckRetrying",
+        "AdmissionCheckRejected",
+        "QuotaReservedNotAdmitted",
+        "JobUnsuspended",
+        "ControllerHandoffPending",
+        "PodsCreated",
+        "PodUnschedulable",
+        "InsufficientResources",
+        "UntoleratedTaint",
+        "NodeAffinityMismatch",
+        "TopologySpreadUnsatisfied",
+        "VolumeBindingFailed",
+        "ImagePullFailed",
+        "ContainerStartPending",
+        "ContainerStartFailed",
+        "WorkloadEvicted",
+        "WorkloadPreempted",
+        "Running",
+        "Succeeded",
+        "Failed",
+        "Unknown"
+      ]
+    },
+    "RelatedObjects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["references", "podCount", "eventCount"],
+      "properties": {
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectReference"
+          }
+        },
+        "podCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eventCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Severity": {
+      "type": "string",
+      "enum": ["info", "warning", "error"]
+    },
+    "StageAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "state", "reason", "evidenceIds"],
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/LifecycleStage"
+        },
+        "state": {
+          "$ref": "#/$defs/StageState"
+        },
+        "reason": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "StageState": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "waiting",
+        "blocked",
+        "not-started",
+        "active",
+        "unknown"
+      ]
+    }
+  }
+}

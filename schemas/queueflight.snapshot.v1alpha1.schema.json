@@ -1,0 +1,937 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://queueflight.dev/schemas/queueflight.snapshot.v1alpha1.schema.json",
+  "title": "QueueFlight WorkloadSnapshot v1alpha1",
+  "description": "The strict, sanitized, portable QueueFlight diagnosis input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "schemaVersion",
+    "toolVersion",
+    "collectionTime",
+    "subject",
+    "kueueApiVersion",
+    "digestAlgorithm",
+    "digest",
+    "resolution",
+    "resourceFlavors",
+    "admissionChecks",
+    "pods",
+    "events"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "queueflight.dev/v1alpha1"
+    },
+    "kind": {
+      "const": "WorkloadSnapshot"
+    },
+    "schemaVersion": {
+      "const": "v1alpha1"
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "collectionTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sourceContext": {
+      "type": "string"
+    },
+    "subject": {
+      "$ref": "#/$defs/ObjectReference"
+    },
+    "kubernetesServerVersion": {
+      "type": "string"
+    },
+    "kueueApiVersion": {
+      "type": "string"
+    },
+    "digestAlgorithm": {
+      "const": "sha256"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "resolution": {
+      "$ref": "#/$defs/CollectionResolution"
+    },
+    "job": {
+      "$ref": "#/$defs/Job"
+    },
+    "workload": {
+      "$ref": "#/$defs/Workload"
+    },
+    "localQueue": {
+      "$ref": "#/$defs/LocalQueue"
+    },
+    "clusterQueue": {
+      "$ref": "#/$defs/ClusterQueue"
+    },
+    "resourceFlavors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ResourceFlavor"
+      }
+    },
+    "admissionChecks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AdmissionCheck"
+      }
+    },
+    "pods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Pod"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Event"
+      }
+    }
+  },
+  "$defs": {
+    "AdmissionCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "controllerName", "conditions"],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "controllerName": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          }
+        }
+      }
+    },
+    "AffinitySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeAffinityPresent",
+        "podAffinityPresent",
+        "podAntiAffinityPresent",
+        "requiredTermCount",
+        "preferredTermCount"
+      ],
+      "properties": {
+        "nodeAffinityPresent": {
+          "type": "boolean"
+        },
+        "podAffinityPresent": {
+          "type": "boolean"
+        },
+        "podAntiAffinityPresent": {
+          "type": "boolean"
+        },
+        "requiredTermCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "preferredTermCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ClusterQueue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "conditions", "admissionChecks", "quotas"],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "cohort": {
+          "type": "string"
+        },
+        "stopPolicy": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          }
+        },
+        "admissionChecks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quotas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FlavorQuota"
+          }
+        }
+      }
+    },
+    "CollectionResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jobOwnerState",
+        "workloadState",
+        "workloadCandidates",
+        "queueNameSource",
+        "localQueueState",
+        "clusterQueueState",
+        "resourceFlavorsState",
+        "admissionChecksState",
+        "podsState",
+        "eventsState"
+      ],
+      "properties": {
+        "jobOwnerState": {
+          "$ref": "#/$defs/ResolutionState"
+        },
+        "workloadState": {
+          "$ref": "#/$defs/ResolutionState"
+        },
+        "workloadCandidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectReference"
+          }
+        },
+        "queueName": {
+          "type": "string"
+        },
+        "queueNameSource": {
+          "$ref": "#/$defs/QueueNameSource"
+        },
+        "localQueueState": {
+          "$ref": "#/$defs/ResolutionState"
+        },
+        "clusterQueueState": {
+          "$ref": "#/$defs/ResolutionState"
+        },
+        "resourceFlavorsState": {
+          "$ref": "#/$defs/ResolutionState"
+        },
+        "admissionChecksState": {
+          "$ref": "#/$defs/ResolutionState"
+        },
+        "podsState": {
+          "$ref": "#/$defs/ResolutionState"
+        },
+        "eventsState": {
+          "$ref": "#/$defs/ResolutionState"
+        }
+      }
+    },
+    "Condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "status"],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "lastTransitionTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "observedGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        }
+      }
+    },
+    "ContainerResources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "requests", "limits"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "imageDigest": {
+          "type": "string"
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedValue"
+          }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedValue"
+          }
+        }
+      }
+    },
+    "ContainerStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "ready", "restartCount"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "restartCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "waitingReason": {
+          "type": "string"
+        },
+        "waitingMessage": {
+          "type": "string"
+        },
+        "terminatedReason": {
+          "type": "string"
+        },
+        "terminatedExitCode": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "involvedObject", "messageRedacted", "count"],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "involvedObject": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "type": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "messageRedacted": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "observedTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reportingController": {
+          "type": "string"
+        }
+      }
+    },
+    "FlavorAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource", "flavor"],
+      "properties": {
+        "resource": {
+          "type": "string"
+        },
+        "flavor": {
+          "type": "string"
+        }
+      }
+    },
+    "FlavorQuota": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flavor", "resources"],
+      "properties": {
+        "flavor": {
+          "type": "string"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceQuota"
+          }
+        }
+      }
+    },
+    "Job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "generation",
+        "conditions",
+        "status",
+        "podTemplate"
+      ],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "creationTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "queueNameLabel": {
+          "type": "string"
+        },
+        "suspend": {
+          "type": "boolean"
+        },
+        "completions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "parallelism": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          }
+        },
+        "status": {
+          "$ref": "#/$defs/JobStatusCounts"
+        },
+        "podTemplate": {
+          "$ref": "#/$defs/SchedulingSpec"
+        }
+      }
+    },
+    "JobStatusCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active", "succeeded", "failed"],
+      "properties": {
+        "active": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "ready": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "succeeded": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "terminating": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "KeyValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "LocalQueue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "clusterQueue", "conditions", "reservations"],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "clusterQueue": {
+          "type": "string"
+        },
+        "stopPolicy": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          }
+        },
+        "reservations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedValue"
+          }
+        }
+      }
+    },
+    "NamedValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "ObjectReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "name"],
+      "properties": {
+        "apiVersion": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "uid": {
+          "type": "string"
+        }
+      }
+    },
+    "OwnerReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "name", "controller"],
+      "properties": {
+        "apiVersion": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "uid": {
+          "type": "string"
+        },
+        "controller": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Pod": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "owners",
+        "phase",
+        "hasNominatedNode",
+        "containerStatuses",
+        "scheduling"
+      ],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "creationTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OwnerReference"
+          }
+        },
+        "phase": {
+          "type": "string"
+        },
+        "hasNominatedNode": {
+          "type": "boolean"
+        },
+        "podScheduled": {
+          "$ref": "#/$defs/Condition"
+        },
+        "containerStatuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContainerStatus"
+          }
+        },
+        "scheduling": {
+          "$ref": "#/$defs/SchedulingSpec"
+        }
+      }
+    },
+    "PodSetAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "flavors", "resourceUsage"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "flavors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FlavorAssignment"
+          }
+        },
+        "resourceUsage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedValue"
+          }
+        },
+        "topology": {
+          "type": "string"
+        }
+      }
+    },
+    "PodSetSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "count"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "QueueNameSource": {
+      "type": "string",
+      "enum": ["workload", "job-label", "default", "none"]
+    },
+    "ResolutionState": {
+      "type": "string",
+      "enum": ["found", "absent", "ambiguous", "unsupported", "not-collected"]
+    },
+    "ResourceFlavor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "nodeLabels", "nodeTaints", "tolerations"],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "nodeLabels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeyValue"
+          }
+        },
+        "nodeTaints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Taint"
+          }
+        },
+        "tolerations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Toleration"
+          }
+        },
+        "topologyName": {
+          "type": "string"
+        }
+      }
+    },
+    "ResourceQuota": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource"],
+      "properties": {
+        "resource": {
+          "type": "string"
+        },
+        "nominalQuota": {
+          "type": "string"
+        },
+        "borrowingLimit": {
+          "type": "string"
+        },
+        "lendingLimit": {
+          "type": "string"
+        }
+      }
+    },
+    "SchedulingSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeSelector",
+        "tolerations",
+        "affinity",
+        "topologySpread",
+        "containers"
+      ],
+      "properties": {
+        "schedulerName": {
+          "type": "string"
+        },
+        "priorityClassName": {
+          "type": "string"
+        },
+        "runtimeClassName": {
+          "type": "string"
+        },
+        "nodeSelector": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeyValue"
+          }
+        },
+        "tolerations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Toleration"
+          }
+        },
+        "affinity": {
+          "$ref": "#/$defs/AffinitySummary"
+        },
+        "topologySpread": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TopologySpreadConstraint"
+          }
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContainerResources"
+          }
+        }
+      }
+    },
+    "Taint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "effect"],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "effect": {
+          "type": "string"
+        }
+      }
+    },
+    "Toleration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "operator": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "effect": {
+          "type": "string"
+        },
+        "tolerationSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        }
+      }
+    },
+    "TopologySpreadConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxSkew",
+        "topologyKey",
+        "whenUnsatisfiable",
+        "selectorPresent"
+      ],
+      "properties": {
+        "maxSkew": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "topologyKey": {
+          "type": "string"
+        },
+        "whenUnsatisfiable": {
+          "type": "string"
+        },
+        "minDomains": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "selectorPresent": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Workload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "generation",
+        "owners",
+        "podSets",
+        "conditions",
+        "assignments",
+        "admissionChecks"
+      ],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "creationTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "queueName": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OwnerReference"
+          }
+        },
+        "podSets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PodSetSummary"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          }
+        },
+        "clusterQueue": {
+          "type": "string"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PodSetAssignment"
+          }
+        },
+        "admissionChecks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkloadAdmissionCheck"
+          }
+        }
+      }
+    },
+    "WorkloadAdmissionCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "state", "podSetNames"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "lastTransitionTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "podSetNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
