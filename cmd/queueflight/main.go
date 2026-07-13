@@ -3,19 +3,21 @@
 package main
 
 import (
-	"fmt"
+	"context"
 	"os"
+	"os/signal"
+	"syscall"
 
-	"github.com/Rionlyu/queueflight/internal/version"
+	"github.com/Rionlyu/queueflight/internal/cli"
 )
 
 func main() {
-	if len(os.Args) == 2 && os.Args[1] == "version" {
-		fmt.Println(version.String())
-		return
-	}
-
-	fmt.Fprintln(os.Stdout, "QueueFlight diagnoses stuck Kubernetes Jobs and Kueue Workloads.")
-	fmt.Fprintln(os.Stdout, "Status: early development / v0.1")
-	fmt.Fprintln(os.Stdout, "Usage: queueflight version")
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	code := cli.Run(ctx, os.Args[1:], cli.Streams{
+		In:     os.Stdin,
+		Out:    os.Stdout,
+		ErrOut: os.Stderr,
+	})
+	stop()
+	os.Exit(code)
 }

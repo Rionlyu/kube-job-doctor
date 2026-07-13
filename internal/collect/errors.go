@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 
+	"github.com/Rionlyu/queueflight/internal/safecommand"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
@@ -23,17 +24,24 @@ const (
 
 // Error describes a failed live read. It is not a workload diagnosis.
 type Error struct {
-	Kind      ErrorKind
-	Operation string
-	Resource  string
-	Err       error
+	Kind             ErrorKind
+	Operation        string
+	Resource         string
+	SuggestedCommand string
+	Err              error
 }
 
 func (e *Error) Error() string {
+	var message string
 	if e.Resource == "" {
-		return fmt.Sprintf("%s: %v", e.Operation, e.Err)
+		message = fmt.Sprintf("%s: %v", e.Operation, e.Err)
+	} else {
+		message = fmt.Sprintf("%s %s: %v", e.Operation, e.Resource, e.Err)
 	}
-	return fmt.Sprintf("%s %s: %v", e.Operation, e.Resource, e.Err)
+	if e.SuggestedCommand != "" {
+		message += "; check access with: " + e.SuggestedCommand
+	}
+	return message
 }
 
 // Unwrap preserves the Kubernetes or context error.
@@ -60,6 +68,15 @@ func classify(operation, resource string, err error) error {
 		kind = ErrorTimeout
 	}
 	return &Error{Kind: kind, Operation: operation, Resource: resource, Err: err}
+}
+
+func classifyRead(operation, displayResource, accessResource, namespace string, err error) error {
+	classified := classify(operation, displayResource, err)
+	var collectionError *Error
+	if errors.As(classified, &collectionError) && collectionError.Kind == ErrorForbidden {
+		collectionError.SuggestedCommand = safecommand.AuthCanIGet(accessResource, namespace)
+	}
+	return classified
 }
 
 func apiUnavailable(err error) error {

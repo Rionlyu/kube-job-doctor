@@ -3,6 +3,7 @@ package collect
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -33,5 +34,27 @@ func TestClassify(t *testing.T) {
 				t.Fatalf("classification did not preserve cause: %v", got)
 			}
 		})
+	}
+}
+
+func TestClassifyReadAddsSafeRBACSuggestionOnlyForForbidden(t *testing.T) {
+	resource := schema.GroupResource{Group: "batch", Resource: "jobs"}
+	forbidden := apierrors.NewForbidden(resource, "train-42", errors.New("denied"))
+	err := classifyRead("get", "Job research/train-42", "jobs.batch", "research", forbidden)
+	var collectionError *Error
+	if !errors.As(err, &collectionError) {
+		t.Fatalf("classifyRead() error = %T, want *Error", err)
+	}
+	want := "kubectl auth can-i -n research -- get jobs.batch"
+	if collectionError.SuggestedCommand != want {
+		t.Fatalf("suggested command = %q, want %q", collectionError.SuggestedCommand, want)
+	}
+	if !strings.Contains(err.Error(), want) {
+		t.Fatalf("error does not include safe suggestion: %v", err)
+	}
+
+	other := classifyRead("get", "Job research/train-42", "jobs.batch", "research", errors.New("broken"))
+	if errors.As(other, &collectionError) && collectionError.SuggestedCommand != "" {
+		t.Fatalf("non-forbidden error has suggestion %q", collectionError.SuggestedCommand)
 	}
 }

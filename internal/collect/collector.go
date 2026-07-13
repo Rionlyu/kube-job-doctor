@@ -157,7 +157,7 @@ func (c *Collector) collectJobSubject(
 ) error {
 	job, err := c.reader.GetJob(ctx, namespace, subject.Name)
 	if err != nil {
-		return classify("get", "Job "+namespace+"/"+subject.Name, err)
+		return classifyRead("get", "Job "+namespace+"/"+subject.Name, "jobs.batch", namespace, err)
 	}
 	collected.job = job
 	out.Subject = objectReference("batch/v1", "Job", job.ObjectMeta)
@@ -166,13 +166,19 @@ func (c *Collector) collectJobSubject(
 	selector := labels.Set{lineage.JobUIDLabel: string(job.UID)}.AsSelector().String()
 	labelCandidates, err := c.reader.ListWorkloads(ctx, namespace, selector)
 	if err != nil {
-		return classify("list", "Workloads for Job "+namespace+"/"+job.Name, err)
+		return classifyRead(
+			"list", "Workloads for Job "+namespace+"/"+job.Name,
+			"workloads.kueue.x-k8s.io", namespace, err,
+		)
 	}
 	resolution := lineage.ResolveWorkload(job, labelCandidates, nil)
 	if resolution.State == v1alpha1.ResolutionAbsent {
 		fallback, err := c.reader.ListWorkloads(ctx, namespace, "")
 		if err != nil {
-			return classify("list", "Workloads for owner fallback in "+namespace, err)
+			return classifyRead(
+				"list", "Workloads for owner fallback in "+namespace,
+				"workloads.kueue.x-k8s.io", namespace, err,
+			)
 		}
 		resolution = lineage.ResolveWorkload(job, nil, fallback)
 	}
@@ -191,7 +197,10 @@ func (c *Collector) collectWorkloadSubject(
 ) error {
 	workload, err := c.reader.GetWorkload(ctx, namespace, subject.Name)
 	if err != nil {
-		return classify("get", "Workload "+namespace+"/"+subject.Name, err)
+		return classifyRead(
+			"get", "Workload "+namespace+"/"+subject.Name,
+			"workloads.kueue.x-k8s.io", namespace, err,
+		)
 	}
 	collected.workload = workload
 	out.Subject = objectReference(kueueGroupVersion, "Workload", workload.ObjectMeta)
@@ -211,7 +220,7 @@ func (c *Collector) collectWorkloadSubject(
 			out.Resolution.JobOwnerState = v1alpha1.ResolutionAbsent
 			return nil
 		}
-		return classify("get", "owner Job "+namespace+"/"+owner.Name, err)
+		return classifyRead("get", "owner Job "+namespace+"/"+owner.Name, "jobs.batch", namespace, err)
 	}
 	if job.UID != owner.UID {
 		out.Resolution.JobOwnerState = v1alpha1.ResolutionAbsent
@@ -238,7 +247,10 @@ func (c *Collector) collectQueues(
 		case isKubernetesNotFound(err):
 			out.Resolution.LocalQueueState = v1alpha1.ResolutionAbsent
 		default:
-			return classify("get", "LocalQueue "+collected.job.Namespace+"/default", err)
+			return classifyRead(
+				"get", "LocalQueue "+collected.job.Namespace+"/default",
+				"localqueues.kueue.x-k8s.io", collected.job.Namespace, err,
+			)
 		}
 	}
 	out.Resolution.QueueName = queueName
@@ -254,7 +266,10 @@ func (c *Collector) collectQueues(
 		case isKubernetesNotFound(err):
 			out.Resolution.LocalQueueState = v1alpha1.ResolutionAbsent
 		default:
-			return classify("get", "LocalQueue "+namespace+"/"+queueName, err)
+			return classifyRead(
+				"get", "LocalQueue "+namespace+"/"+queueName,
+				"localqueues.kueue.x-k8s.io", namespace, err,
+			)
 		}
 	}
 	if queueName == "" && out.Resolution.LocalQueueState == v1alpha1.ResolutionNotCollected {
@@ -274,7 +289,10 @@ func (c *Collector) collectQueues(
 			case isKubernetesNotFound(err):
 				out.Resolution.ClusterQueueState = v1alpha1.ResolutionAbsent
 			default:
-				return classify("get", "ClusterQueue "+clusterQueueName, err)
+				return classifyRead(
+					"get", "ClusterQueue "+clusterQueueName,
+					"clusterqueues.kueue.x-k8s.io", "", err,
+				)
 			}
 		}
 	}
@@ -304,7 +322,10 @@ func (c *Collector) collectResourceFlavors(
 		case isKubernetesNotFound(err):
 			out.Resolution.ResourceFlavorsState = v1alpha1.ResolutionAbsent
 		default:
-			return classify("get", "ResourceFlavor "+name, err)
+			return classifyRead(
+				"get", "ResourceFlavor "+name,
+				"resourceflavors.kueue.x-k8s.io", "", err,
+			)
 		}
 	}
 	return nil
@@ -329,7 +350,10 @@ func (c *Collector) collectAdmissionChecks(
 		case isKubernetesNotFound(err):
 			out.Resolution.AdmissionChecksState = v1alpha1.ResolutionAbsent
 		default:
-			return classify("get", "AdmissionCheck "+name, err)
+			return classifyRead(
+				"get", "AdmissionCheck "+name,
+				"admissionchecks.kueue.x-k8s.io", "", err,
+			)
 		}
 	}
 	return nil
@@ -347,7 +371,10 @@ func (c *Collector) collectPods(
 	selector := labels.Set{lineage.JobControllerUIDLabel: string(collected.job.UID)}.AsSelector().String()
 	candidates, err := c.reader.ListPods(ctx, collected.job.Namespace, selector)
 	if err != nil {
-		return classify("list", "Pods for Job "+collected.job.Namespace+"/"+collected.job.Name, err)
+		return classifyRead(
+			"list", "Pods for Job "+collected.job.Namespace+"/"+collected.job.Name,
+			"pods", collected.job.Namespace, err,
+		)
 	}
 	collected.pods = lineage.ResolvePods(collected.job, candidates)
 	if len(collected.pods) == 0 {
@@ -383,7 +410,10 @@ func (c *Collector) collectEvents(
 		selector := fields.OneTermEqualSelector("involvedObject.uid", string(uid)).String()
 		events, err := c.reader.ListEvents(ctx, namespace, selector)
 		if err != nil {
-			return classify("list", "Events for involvedObject.uid="+string(uid), err)
+			return classifyRead(
+				"list", "Events for involvedObject.uid="+string(uid),
+				"events", namespace, err,
+			)
 		}
 		for i := range events {
 			event := &events[i]

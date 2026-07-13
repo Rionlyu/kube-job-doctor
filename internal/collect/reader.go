@@ -2,13 +2,15 @@ package collect
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/discovery"
+	apiVersion "k8s.io/apimachinery/pkg/version"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	kueuev1beta2 "sigs.k8s.io/kueue/apis/kueue/v1beta2"
@@ -34,9 +36,18 @@ type Reader interface {
 }
 
 type clientReader struct {
-	kube      kubernetes.Interface
-	kueue     kueueclientset.Interface
-	discovery discovery.DiscoveryInterface
+	kube     kubernetes.Interface
+	kueue    kueueclientset.Interface
+	metadata serverMetadataReader
+}
+
+type serverMetadataReader interface {
+	ServerResourcesForGroupVersion(context.Context, string) (*metav1.APIResourceList, error)
+	ServerVersion(context.Context) (string, error)
+}
+
+type restServerMetadataReader struct {
+	client rest.Interface
 }
 
 // NewReader creates typed Kubernetes and Kueue clients. The returned value
@@ -55,17 +66,27 @@ func NewReader(config *rest.Config, toolVersion string) (Reader, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create Kueue client: %w", err)
 	}
-	return &clientReader{kube: kube, kueue: kueue, discovery: kube.Discovery()}, nil
+	return &clientReader{
+		kube:     kube,
+		kueue:    kueue,
+		metadata: &restServerMetadataReader{client: kube.Discovery().RESTClient()},
+	}, nil
 }
 
 func (r *clientReader) CheckKueueAPI(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	resources, err := r.discovery.ServerResourcesForGroupVersion(kueueGroupVersion)
+	resources, err := r.metadata.ServerResourcesForGroupVersion(ctx, kueueGroupVersion)
 	if err != nil {
-		if discovery.IsGroupDiscoveryFailedError(err) {
-			return apiUnavailable(err)
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return classify("discover", kueueGroupVersion, err)
+		}
+		if apierrors.IsForbidden(err) || apierrors.IsUnauthorized(err) {
+			return classifyRead(
+				"discover", kueueGroupVersion,
+				"workloads.kueue.x-k8s.io", "", err,
+			)
 		}
 		return apiUnavailable(fmt.Errorf("query API discovery: %w", err))
 	}
@@ -86,14 +107,43 @@ func (r *clientReader) ServerVersion(ctx context.Context) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	info, err := r.discovery.ServerVersion()
-	if err != nil {
-		return "", err
+	return r.metadata.ServerVersion(ctx)
+}
+
+func (r *restServerMetadataReader) ServerResourcesForGroupVersion(
+	ctx context.Context,
+	groupVersion string,
+) (*metav1.APIResourceList, error) {
+	if groupVersion != kueueGroupVersion {
+		return nil, fmt.Errorf("unsupported discovery group version %q", groupVersion)
 	}
-	if err := ctx.Err(); err != nil {
+	var resources metav1.APIResourceList
+	if err := r.getJSON(ctx, "/apis/kueue.x-k8s.io/v1beta2", &resources); err != nil {
+		return nil, err
+	}
+	return &resources, nil
+}
+
+func (r *restServerMetadataReader) ServerVersion(ctx context.Context) (string, error) {
+	var info apiVersion.Info
+	if err := r.getJSON(ctx, "/version", &info); err != nil {
 		return "", err
 	}
 	return info.GitVersion, nil
+}
+
+func (r *restServerMetadataReader) getJSON(ctx context.Context, path string, output any) error {
+	if r == nil || r.client == nil {
+		return errors.New("Kubernetes metadata REST client is required")
+	}
+	data, err := r.client.Get().AbsPath(path).SetHeader("Accept", "application/json").Do(ctx).Raw()
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(data, output); err != nil {
+		return fmt.Errorf("decode Kubernetes metadata response from %s: %w", path, err)
+	}
+	return nil
 }
 
 func (r *clientReader) GetJob(ctx context.Context, namespace, name string) (*batchv1.Job, error) {
