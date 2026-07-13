@@ -30,7 +30,7 @@ test-schema:
 	$(GO) test -count=1 ./schemas
 
 test-e2e:
-	./hack/e2e/run-kind.sh
+	./hack/e2e-kind.sh
 
 lint:
 	$(GO) run honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION) ./...

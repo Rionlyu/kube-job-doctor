@@ -7,7 +7,7 @@ cluster. The ordinary `go test ./...` run reports them as skipped unless
 Run the pinned harness from the repository root:
 
 ```sh
-./hack/e2e/run-kind.sh
+./hack/e2e-kind.sh
 ```
 
 The harness requires a running Docker daemon and these exact client versions:
