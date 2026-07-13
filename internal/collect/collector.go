@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
@@ -537,8 +538,9 @@ func safeContextMarker(value string) string {
 	}
 	const prefix = "context:sha256:"
 	if len(value) == len(prefix)+16 && value[:len(prefix)] == prefix {
-		if _, err := hex.DecodeString(value[len(prefix):]); err == nil {
-			return value
+		digest := value[len(prefix):]
+		if _, err := hex.DecodeString(digest); err == nil {
+			return prefix + strings.ToLower(digest)
 		}
 	}
 	sum := sha256.Sum256([]byte(value))

@@ -208,6 +208,13 @@ func TestCollectNeverSerializesRawContextName(t *testing.T) {
 	}
 }
 
+func TestSafeContextMarkerNormalizesHexCase(t *testing.T) {
+	const upper = "context:sha256:ABCDEF0123456789"
+	if got := safeContextMarker(upper); got != "context:sha256:abcdef0123456789" {
+		t.Fatalf("safeContextMarker(%q) = %q", upper, got)
+	}
+}
+
 func TestCollectOperationalErrors(t *testing.T) {
 	subject, _ := lineage.ParseSubject("job/missing")
 	tests := []struct {

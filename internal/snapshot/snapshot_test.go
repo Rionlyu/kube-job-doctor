@@ -191,6 +191,44 @@ func TestSealRejectsUnsafeRedactionMarkers(t *testing.T) {
 	}
 }
 
+func TestSealRejectsSchemaSemanticViolations(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(*v1alpha1.WorkloadSnapshot)
+	}{
+		{name: "empty nested reference", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Job.Reference.Name = ""
+		}},
+		{name: "empty container name", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Job.PodTemplate.Containers = []v1alpha1.ContainerResources{{Name: ""}}
+		}},
+		{name: "negative job status count", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Job.Status.Failed = -1
+		}},
+		{name: "negative container restart count", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Pods = []v1alpha1.Pod{{
+				Reference:         v1alpha1.ObjectReference{APIVersion: "v1", Kind: "Pod", Namespace: "research", Name: "train-42-pod"},
+				ContainerStatuses: []v1alpha1.ContainerStatus{{Name: "trainer", RestartCount: -1}},
+			}}
+		}},
+		{name: "empty condition type", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Job.Conditions = []v1alpha1.Condition{{Status: "True"}}
+		}},
+		{name: "invalid topology max skew", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Job.PodTemplate.TopologySpread = []v1alpha1.TopologySpreadConstraint{{MaxSkew: 0}}
+		}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			snapshot := testSnapshot()
+			test.edit(&snapshot)
+			if _, err := Seal(snapshot); err == nil {
+				t.Fatal("Seal() accepted a value rejected by the snapshot schema")
+			}
+		})
+	}
+}
+
 func addTestWorkload(snapshot *v1alpha1.WorkloadSnapshot) {
 	snapshot.Resolution.WorkloadState = v1alpha1.ResolutionFound
 	snapshot.Workload = &v1alpha1.Workload{

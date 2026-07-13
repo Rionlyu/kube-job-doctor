@@ -57,10 +57,188 @@ func Validate(in v1alpha1.WorkloadSnapshot, requireDigest bool) error {
 	if err := validateResolution(in); err != nil {
 		return err
 	}
+	if err := validateSchemaSemantics(in); err != nil {
+		return err
+	}
 	if err := validateRedactionMarkers(in); err != nil {
 		return err
 	}
 	return validateTimestamps(in)
+}
+
+func validateSchemaSemantics(in v1alpha1.WorkloadSnapshot) error {
+	if err := validateObjectReference("subject", in.Subject); err != nil {
+		return err
+	}
+	for i, reference := range in.Resolution.WorkloadCandidates {
+		if err := validateObjectReference(fmt.Sprintf("resolution.workloadCandidates[%d]", i), reference); err != nil {
+			return err
+		}
+	}
+	if in.Job != nil {
+		if err := validateObjectReference("job.reference", in.Job.Reference); err != nil {
+			return err
+		}
+		if in.Job.Generation < 0 || negativeInt32(in.Job.Completions) || negativeInt32(in.Job.Parallelism) ||
+			negativeInt64(in.Job.ActiveDeadlineSeconds) || in.Job.Status.Active < 0 || in.Job.Status.Succeeded < 0 ||
+			in.Job.Status.Failed < 0 || negativeInt32(in.Job.Status.Ready) || negativeInt32(in.Job.Status.Terminating) {
+			return errors.New("job generations, limits, and status counts must not be negative")
+		}
+		if err := validateConditions("job.conditions", in.Job.Conditions); err != nil {
+			return err
+		}
+		if err := validateSchedulingSpec("job.podTemplate", in.Job.PodTemplate); err != nil {
+			return err
+		}
+	}
+	if in.Workload != nil {
+		if err := validateObjectReference("workload.reference", in.Workload.Reference); err != nil {
+			return err
+		}
+		if in.Workload.Generation < 0 {
+			return errors.New("workload generation must not be negative")
+		}
+		if err := validateOwnerReferences("workload.owners", in.Workload.Owners); err != nil {
+			return err
+		}
+		if err := validateConditions("workload.conditions", in.Workload.Conditions); err != nil {
+			return err
+		}
+		for i, podSet := range in.Workload.PodSets {
+			if podSet.Count < 0 {
+				return fmt.Errorf("workload.podSets[%d].count must not be negative", i)
+			}
+			if err := validateSchedulingSpec(fmt.Sprintf("workload.podSets[%d].scheduling", i), podSet.Scheduling); err != nil {
+				return err
+			}
+		}
+		for i, assignment := range in.Workload.Assignments {
+			if negativeInt32(assignment.Count) {
+				return fmt.Errorf("workload.assignments[%d].count must not be negative", i)
+			}
+		}
+	}
+	if in.LocalQueue != nil {
+		if err := validateObjectReference("localQueue.reference", in.LocalQueue.Reference); err != nil {
+			return err
+		}
+		if err := validateConditions("localQueue.conditions", in.LocalQueue.Conditions); err != nil {
+			return err
+		}
+	}
+	if in.ClusterQueue != nil {
+		if err := validateObjectReference("clusterQueue.reference", in.ClusterQueue.Reference); err != nil {
+			return err
+		}
+		if err := validateConditions("clusterQueue.conditions", in.ClusterQueue.Conditions); err != nil {
+			return err
+		}
+	}
+	for i, flavor := range in.ResourceFlavors {
+		if err := validateObjectReference(fmt.Sprintf("resourceFlavors[%d].reference", i), flavor.Reference); err != nil {
+			return err
+		}
+	}
+	for i, check := range in.AdmissionChecks {
+		if err := validateObjectReference(fmt.Sprintf("admissionChecks[%d].reference", i), check.Reference); err != nil {
+			return err
+		}
+		if err := validateConditions(fmt.Sprintf("admissionChecks[%d].conditions", i), check.Conditions); err != nil {
+			return err
+		}
+	}
+	for i, pod := range in.Pods {
+		if err := validateObjectReference(fmt.Sprintf("pods[%d].reference", i), pod.Reference); err != nil {
+			return err
+		}
+		if err := validateOwnerReferences(fmt.Sprintf("pods[%d].owners", i), pod.Owners); err != nil {
+			return err
+		}
+		if pod.PodScheduled != nil {
+			if err := validateConditions(fmt.Sprintf("pods[%d].podScheduled", i), []v1alpha1.Condition{*pod.PodScheduled}); err != nil {
+				return err
+			}
+		}
+		for j, status := range pod.ContainerStatuses {
+			if status.Name == "" {
+				return fmt.Errorf("pods[%d].containerStatuses[%d].name is required", i, j)
+			}
+			if status.RestartCount < 0 {
+				return fmt.Errorf("pods[%d].containerStatuses[%d].restartCount must not be negative", i, j)
+			}
+		}
+		if err := validateSchedulingSpec(fmt.Sprintf("pods[%d].scheduling", i), pod.Scheduling); err != nil {
+			return err
+		}
+	}
+	for i, event := range in.Events {
+		if err := validateObjectReference(fmt.Sprintf("events[%d].reference", i), event.Reference); err != nil {
+			return err
+		}
+		if err := validateObjectReference(fmt.Sprintf("events[%d].involvedObject", i), event.InvolvedObject); err != nil {
+			return err
+		}
+		if event.Count < 0 {
+			return fmt.Errorf("events[%d].count must not be negative", i)
+		}
+	}
+	return nil
+}
+
+func validateObjectReference(location string, reference v1alpha1.ObjectReference) error {
+	if reference.APIVersion == "" || reference.Kind == "" || reference.Name == "" {
+		return fmt.Errorf("%s requires apiVersion, kind, and name", location)
+	}
+	return nil
+}
+
+func validateOwnerReferences(location string, references []v1alpha1.OwnerReference) error {
+	for i, reference := range references {
+		if reference.APIVersion == "" || reference.Kind == "" || reference.Name == "" {
+			return fmt.Errorf("%s[%d] requires apiVersion, kind, and name", location, i)
+		}
+	}
+	return nil
+}
+
+func validateConditions(location string, conditions []v1alpha1.Condition) error {
+	for i, condition := range conditions {
+		if condition.Type == "" || condition.Status == "" {
+			return fmt.Errorf("%s[%d] requires type and status", location, i)
+		}
+		if negativeInt64(condition.ObservedGeneration) {
+			return fmt.Errorf("%s[%d].observedGeneration must not be negative", location, i)
+		}
+	}
+	return nil
+}
+
+func validateSchedulingSpec(location string, spec v1alpha1.SchedulingSpec) error {
+	if spec.Affinity.RequiredTermCount < 0 || spec.Affinity.PreferredTermCount < 0 {
+		return fmt.Errorf("%s affinity term counts must not be negative", location)
+	}
+	for i, constraint := range spec.TopologySpread {
+		if constraint.MaxSkew < 1 {
+			return fmt.Errorf("%s.topologySpread[%d].maxSkew must be positive", location, i)
+		}
+		if constraint.MinDomains != nil && *constraint.MinDomains < 1 {
+			return fmt.Errorf("%s.topologySpread[%d].minDomains must be positive", location, i)
+		}
+	}
+	for i, container := range spec.Containers {
+		if container.Name == "" {
+			return fmt.Errorf("%s.containers[%d].name is required", location, i)
+		}
+	}
+	return nil
+}
+
+func negativeInt32(value *int32) bool {
+	return value != nil && *value < 0
+}
+
+func negativeInt64(value *int64) bool {
+	return value != nil && *value < 0
 }
 
 func validateResolution(in v1alpha1.WorkloadSnapshot) error {
