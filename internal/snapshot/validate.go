@@ -1,0 +1,272 @@
+package snapshot
+
+import (
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+)
+
+// Validate checks v0.1 semantic invariants. When requireDigest is false, an
+// empty digest is accepted for content that is about to be sealed.
+func Validate(in v1alpha1.WorkloadSnapshot, requireDigest bool) error {
+	if in.APIVersion != v1alpha1.APIVersion {
+		return fmt.Errorf("invalid snapshot apiVersion %q", in.APIVersion)
+	}
+	if in.Kind != v1alpha1.SnapshotKind {
+		return fmt.Errorf("invalid snapshot kind %q", in.Kind)
+	}
+	if in.SchemaVersion != v1alpha1.SchemaVersion {
+		return fmt.Errorf("unsupported snapshot schemaVersion %q", in.SchemaVersion)
+	}
+	if in.ToolVersion == "" {
+		return errors.New("snapshot toolVersion is required")
+	}
+	if err := validTimestamp("collectionTime", in.CollectionTime, true); err != nil {
+		return err
+	}
+	if in.Subject.APIVersion == "" || in.Subject.Kind == "" || in.Subject.Namespace == "" || in.Subject.Name == "" {
+		return errors.New("snapshot subject requires apiVersion, kind, namespace, and name")
+	}
+	switch {
+	case in.Subject.APIVersion == "batch/v1" && in.Subject.Kind == "Job":
+	case in.Subject.APIVersion == "kueue.x-k8s.io/v1beta2" && in.Subject.Kind == "Workload":
+	default:
+		return fmt.Errorf("unsupported snapshot subject %s %s", in.Subject.APIVersion, in.Subject.Kind)
+	}
+	if in.KueueAPIVersion != "kueue.x-k8s.io/v1beta2" {
+		return fmt.Errorf("unsupported Kueue API version %q", in.KueueAPIVersion)
+	}
+	if in.DigestAlgorithm != v1alpha1.DigestAlgorithmSHA256 {
+		return fmt.Errorf("unsupported snapshot digest algorithm %q", in.DigestAlgorithm)
+	}
+	if requireDigest || in.Digest != "" {
+		if len(in.Digest) != digestHexLength {
+			return errors.New("snapshot digest must be a 64-character SHA-256 hex value")
+		}
+		if _, err := hex.DecodeString(in.Digest); err != nil {
+			return fmt.Errorf("snapshot digest is not hexadecimal: %w", err)
+		}
+		if in.Digest != strings.ToLower(in.Digest) {
+			return errors.New("snapshot digest must use lowercase hexadecimal")
+		}
+	}
+	if err := validateResolution(in); err != nil {
+		return err
+	}
+	return validateTimestamps(in)
+}
+
+func validateResolution(in v1alpha1.WorkloadSnapshot) error {
+	states := []struct {
+		name  string
+		state v1alpha1.ResolutionState
+	}{
+		{"jobOwnerState", in.Resolution.JobOwnerState},
+		{"workloadState", in.Resolution.WorkloadState},
+		{"localQueueState", in.Resolution.LocalQueueState},
+		{"clusterQueueState", in.Resolution.ClusterQueueState},
+		{"resourceFlavorsState", in.Resolution.ResourceFlavorsState},
+		{"admissionChecksState", in.Resolution.AdmissionChecksState},
+		{"podsState", in.Resolution.PodsState},
+		{"eventsState", in.Resolution.EventsState},
+	}
+	for _, item := range states {
+		switch item.state {
+		case v1alpha1.ResolutionFound, v1alpha1.ResolutionAbsent,
+			v1alpha1.ResolutionAmbiguous, v1alpha1.ResolutionUnsupported,
+			v1alpha1.ResolutionNotCollected:
+		default:
+			return fmt.Errorf("invalid resolution %s %q", item.name, item.state)
+		}
+	}
+	switch in.Resolution.QueueNameSource {
+	case v1alpha1.QueueNameSourceWorkload, v1alpha1.QueueNameSourceJobLabel,
+		v1alpha1.QueueNameSourceDefault, v1alpha1.QueueNameSourceNone:
+	default:
+		return fmt.Errorf("invalid queueNameSource %q", in.Resolution.QueueNameSource)
+	}
+	if in.Resolution.QueueNameSource == v1alpha1.QueueNameSourceNone && in.Resolution.QueueName != "" {
+		return errors.New("queueName must be empty when queueNameSource is none")
+	}
+	if in.Resolution.QueueNameSource != v1alpha1.QueueNameSourceNone && in.Resolution.QueueName == "" {
+		return errors.New("queueName is required when a queue source is present")
+	}
+	if in.Resolution.WorkloadState == v1alpha1.ResolutionFound && in.Workload == nil {
+		return errors.New("workloadState found requires workload")
+	}
+	if in.Resolution.WorkloadState != v1alpha1.ResolutionFound && in.Workload != nil {
+		return errors.New("workload is only valid when workloadState is found")
+	}
+	if in.Resolution.WorkloadState == v1alpha1.ResolutionAmbiguous && len(in.Resolution.WorkloadCandidates) < 2 {
+		return errors.New("ambiguous workload resolution requires at least two candidates")
+	}
+	if in.Resolution.LocalQueueState == v1alpha1.ResolutionFound && in.LocalQueue == nil {
+		return errors.New("localQueueState found requires localQueue")
+	}
+	if in.Resolution.LocalQueueState != v1alpha1.ResolutionFound && in.LocalQueue != nil {
+		return errors.New("localQueue is only valid when localQueueState is found")
+	}
+	if in.Resolution.ClusterQueueState == v1alpha1.ResolutionFound && in.ClusterQueue == nil {
+		return errors.New("clusterQueueState found requires clusterQueue")
+	}
+	if in.Resolution.ClusterQueueState != v1alpha1.ResolutionFound && in.ClusterQueue != nil {
+		return errors.New("clusterQueue is only valid when clusterQueueState is found")
+	}
+	if in.Resolution.JobOwnerState == v1alpha1.ResolutionFound && in.Job == nil {
+		return errors.New("jobOwnerState found requires job")
+	}
+	if in.Resolution.JobOwnerState != v1alpha1.ResolutionFound && in.Job != nil {
+		return errors.New("job is only valid when jobOwnerState is found")
+	}
+	if in.Subject.Kind == "Job" && in.Job == nil {
+		return errors.New("Job subject requires sanitized job")
+	}
+	if in.Subject.Kind == "Job" && in.Job != nil && !sameReference(in.Subject, in.Job.Reference) {
+		return errors.New("Job subject does not match sanitized job")
+	}
+	if in.Subject.Kind == "Workload" {
+		if in.Workload == nil || in.Resolution.WorkloadState != v1alpha1.ResolutionFound {
+			return errors.New("Workload subject requires a resolved sanitized workload")
+		}
+		if !sameReference(in.Subject, in.Workload.Reference) {
+			return errors.New("Workload subject does not match sanitized workload")
+		}
+	}
+	return nil
+}
+
+func validateTimestamps(in v1alpha1.WorkloadSnapshot) error {
+	for i, condition := range allConditions(in) {
+		if err := validTimestamp(fmt.Sprintf("condition[%d].lastTransitionTime", i), condition.LastTransitionTime, false); err != nil {
+			return err
+		}
+	}
+	for i, event := range in.Events {
+		if err := validTimestamp(fmt.Sprintf("events[%d].observedTime", i), event.ObservedTime, false); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validTimestamp(field, value string, required bool) error {
+	if value == "" {
+		if required {
+			return fmt.Errorf("%s is required", field)
+		}
+		return nil
+	}
+	if _, err := time.Parse(time.RFC3339Nano, value); err != nil {
+		return fmt.Errorf("%s is not RFC3339: %w", field, err)
+	}
+	return nil
+}
+
+func allConditions(in v1alpha1.WorkloadSnapshot) []v1alpha1.Condition {
+	var conditions []v1alpha1.Condition
+	if in.Job != nil {
+		conditions = append(conditions, in.Job.Conditions...)
+	}
+	if in.Workload != nil {
+		conditions = append(conditions, in.Workload.Conditions...)
+	}
+	if in.LocalQueue != nil {
+		conditions = append(conditions, in.LocalQueue.Conditions...)
+	}
+	if in.ClusterQueue != nil {
+		conditions = append(conditions, in.ClusterQueue.Conditions...)
+	}
+	for _, check := range in.AdmissionChecks {
+		conditions = append(conditions, check.Conditions...)
+	}
+	for _, pod := range in.Pods {
+		if pod.PodScheduled != nil {
+			conditions = append(conditions, *pod.PodScheduled)
+		}
+	}
+	return conditions
+}
+
+func validateRequiredSlices(in v1alpha1.WorkloadSnapshot) error {
+	if in.Resolution.WorkloadCandidates == nil || in.ResourceFlavors == nil ||
+		in.AdmissionChecks == nil || in.Pods == nil || in.Events == nil {
+		return errors.New("snapshot required arrays must not be null")
+	}
+	if in.Job != nil {
+		if in.Job.Conditions == nil {
+			return errors.New("job conditions must not be null")
+		}
+		if err := validateSchedulingSlices("job podTemplate", in.Job.PodTemplate); err != nil {
+			return err
+		}
+	}
+	if in.Workload != nil {
+		if in.Workload.Owners == nil || in.Workload.PodSets == nil || in.Workload.Conditions == nil ||
+			in.Workload.Assignments == nil || in.Workload.AdmissionChecks == nil {
+			return errors.New("workload required arrays must not be null")
+		}
+		for _, assignment := range in.Workload.Assignments {
+			if assignment.Flavors == nil || assignment.ResourceUsage == nil {
+				return errors.New("workload assignment arrays must not be null")
+			}
+		}
+		for _, check := range in.Workload.AdmissionChecks {
+			if check.PodSetNames == nil {
+				return errors.New("workload admission-check podSetNames must not be null")
+			}
+		}
+	}
+	if in.LocalQueue != nil && (in.LocalQueue.Conditions == nil || in.LocalQueue.Reservations == nil) {
+		return errors.New("localQueue required arrays must not be null")
+	}
+	if in.ClusterQueue != nil {
+		if in.ClusterQueue.Conditions == nil || in.ClusterQueue.AdmissionChecks == nil || in.ClusterQueue.Quotas == nil {
+			return errors.New("clusterQueue required arrays must not be null")
+		}
+		for _, quota := range in.ClusterQueue.Quotas {
+			if quota.Resources == nil {
+				return errors.New("clusterQueue quota resources must not be null")
+			}
+		}
+	}
+	for _, flavor := range in.ResourceFlavors {
+		if flavor.NodeLabels == nil || flavor.NodeTaints == nil || flavor.Tolerations == nil {
+			return errors.New("resourceFlavor required arrays must not be null")
+		}
+	}
+	for _, check := range in.AdmissionChecks {
+		if check.Conditions == nil {
+			return errors.New("admissionCheck conditions must not be null")
+		}
+	}
+	for _, pod := range in.Pods {
+		if pod.Owners == nil || pod.ContainerStatuses == nil {
+			return errors.New("pod required arrays must not be null")
+		}
+		if err := validateSchedulingSlices("pod scheduling", pod.Scheduling); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateSchedulingSlices(name string, spec v1alpha1.SchedulingSpec) error {
+	if spec.NodeSelector == nil || spec.Tolerations == nil || spec.TopologySpread == nil || spec.Containers == nil {
+		return fmt.Errorf("%s required arrays must not be null", name)
+	}
+	for _, container := range spec.Containers {
+		if container.Requests == nil || container.Limits == nil {
+			return fmt.Errorf("%s container resource arrays must not be null", name)
+		}
+	}
+	return nil
+}
+
+func sameReference(a, b v1alpha1.ObjectReference) bool {
+	return a.APIVersion == b.APIVersion && a.Kind == b.Kind &&
+		a.Namespace == b.Namespace && a.Name == b.Name && a.UID == b.UID
+}
