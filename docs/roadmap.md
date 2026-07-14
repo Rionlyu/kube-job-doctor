@@ -1,6 +1,6 @@
 # Roadmap
 
-QueueFlight is in early development. The only committed scope is the v0.1
+Job Doctor is in early development. The only committed scope is the v0.1
 Job/Workload lifecycle documented in the README and execution plan.
 
 The following are possible, non-committed future directions. Listing them is

@@ -5,7 +5,7 @@ The queue path is active, but the Workload has not reserved quota.
 ## Reproduce
 
 ```sh
-queueflight explain --snapshot testdata/scenarios/waiting-for-quota/snapshot.json
+job-doctor explain --snapshot testdata/scenarios/waiting-for-quota/snapshot.json
 ```
 
 ## Expected diagnosis
@@ -18,4 +18,4 @@ queueflight explain --snapshot testdata/scenarios/waiting-for-quota/snapshot.jso
 
 The snapshot's allowlisted conditions, relationships, Pod status, and Events are the only evidence used to derive this result.
 
-This fixture is synthetic, was created from QueueFlight-owned sanitized types, and is not a production incident. It contains no customer or production-cluster data.
+This fixture is synthetic, was created from project-owned sanitized types, and is not a production incident. It contains no customer or production-cluster data.

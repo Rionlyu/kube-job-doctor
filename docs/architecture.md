@@ -1,7 +1,7 @@
 # Architecture
 
-QueueFlight is a short-lived CLI pipeline. It collects a bounded current-state
-view, converts it immediately into QueueFlight-owned types, runs a deterministic
+Job Doctor is a short-lived CLI pipeline. It collects a bounded current-state
+view, converts it immediately into Job Doctor's own types, runs a deterministic
 rule engine, and renders text or JSON. Offline mode starts at the validated
 snapshot boundary and does not create Kubernetes clients.
 
@@ -30,7 +30,7 @@ read-only typed collection ──► lineage verification
 
 ## Process boundaries
 
-`cmd/queueflight` is deliberately thin: it installs signal cancellation, calls
+`cmd/job-doctor` is deliberately thin: it installs signal cancellation, calls
 the command tree, and returns the documented exit code. `internal/cli` owns
 argument validation, stream handling, live/offline branching, and orchestration.
 The CLI does not contain diagnosis rules.
@@ -55,7 +55,7 @@ single-subject diagnostic command.
 4. Job ownership of Pods using controller identity and UID;
 5. Event involvement using the collected object's UID.
 
-QueueFlight never picks an arbitrary Workload when multiple verified candidates
+Job Doctor never picks an arbitrary Workload when multiple verified candidates
 exist. That ambiguity becomes a blocked diagnosis.
 
 ## Sanitization boundary
@@ -68,7 +68,7 @@ digest markers, and hashes recognizable high-risk content in controller text.
 `--redact-event-messages` replaces every remaining Event message with a marker.
 
 Raw Kubernetes objects cannot cross into the public schema because public
-documents contain only QueueFlight structs. There is no `runtime.RawExtension`,
+documents contain only Job Doctor structs. There is no `runtime.RawExtension`,
 unstructured object, arbitrary metadata map, or generic JSON payload in
 `api/v1alpha1`.
 
@@ -134,8 +134,8 @@ Both formats end with exactly one newline.
 
 The public JSON contracts are:
 
-- `queueflight.dev/v1alpha1`, kind `WorkloadSnapshot`;
-- `queueflight.dev/v1alpha1`, kind `Diagnosis`.
+- `jobdoctor.dev/v1alpha1`, kind `WorkloadSnapshot`;
+- `jobdoctor.dev/v1alpha1`, kind `Diagnosis`.
 
 Their Draft 2020-12 schemas live in `schemas/` and are validated against every
 checked-in acceptance scenario.
@@ -144,9 +144,9 @@ checked-in acceptance scenario.
 
 | Package | Responsibility |
 | --- | --- |
-| `cmd/queueflight` | signals and process exit |
+| `cmd/job-doctor` | signals and process exit |
 | `internal/cli` | commands, flags, streams, live/offline orchestration |
-| `api/v1alpha1` | stable QueueFlight-owned public contracts |
+| `api/v1alpha1` | stable project-owned public contracts |
 | `internal/kubeconfig` | selected context and REST configuration |
 | `internal/collect` | read-only requests and sanitization |
 | `internal/lineage` | supported subjects and UID/owner verification |

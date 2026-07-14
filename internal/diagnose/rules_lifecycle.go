@@ -3,8 +3,8 @@ package diagnose
 import (
 	"fmt"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/messageparse"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/messageparse"
 )
 
 const builtInJobController = "kubernetes.io/job-controller"
@@ -36,7 +36,7 @@ func (e *engine) assessSubject() {
 		v1alpha1.SeverityInfo,
 		v1alpha1.ConfidenceObserved,
 		"The requested subject exists.",
-		"QueueFlight collected the requested object by exact namespace and name.",
+		"Job Doctor collected the requested object by exact namespace and name.",
 		[]string{id},
 		objectCommands(e.snapshot.Subject),
 		nil,
@@ -72,7 +72,7 @@ func (e *engine) assessWorkload() {
 			v1alpha1.SeverityInfo,
 			v1alpha1.ConfidenceObserved,
 			"The Kueue Workload was found.",
-			"QueueFlight verified the supported subject or controller-owner relationship.",
+			"Job Doctor verified the supported subject or controller-owner relationship.",
 			[]string{id},
 			objectCommands(e.snapshot.Workload.Reference),
 			nil,
@@ -133,7 +133,7 @@ func (e *engine) assessWorkload() {
 			v1alpha1.SeverityError,
 			v1alpha1.ConfidenceObserved,
 			"Multiple Workloads match the Job.",
-			"QueueFlight will not choose one matching Workload arbitrarily.",
+			"Job Doctor will not choose one matching Workload arbitrarily.",
 			ids,
 			commands,
 			nil,
@@ -203,7 +203,7 @@ func (e *engine) assessQueues() {
 			v1alpha1.SeverityError,
 			v1alpha1.ConfidenceObserved,
 			"The referenced LocalQueue does not exist.",
-			"QueueFlight performed an exact namespaced LocalQueue read.",
+			"Job Doctor performed an exact namespaced LocalQueue read.",
 			[]string{id},
 			objectCommands(e.snapshot.Subject),
 			nil,
@@ -429,7 +429,7 @@ func (e *engine) queueActiveEvidence(
 		return queueEvidence{
 			id: id, known: false,
 			summary:     "The LocalQueue activity is unknown.",
-			explanation: "No Active condition was collected; QueueFlight does not assume the queue is active.",
+			explanation: "No Active condition was collected; Job Doctor does not assume the queue is active.",
 		}, false
 	}
 	if !conditionCurrentForGeneration(condition, generation) {
@@ -710,7 +710,7 @@ func (e *engine) assessQuota() {
 			v1alpha1.SeverityWarning,
 			v1alpha1.ConfidenceUnknown,
 			"The Workload quota and admission conditions conflict.",
-			"QueueFlight will not choose between current QuotaReserved=False and Admitted=True conditions.",
+			"Job Doctor will not choose between current QuotaReserved=False and Admitted=True conditions.",
 			ids,
 			objectCommands(workload.Reference),
 			nil,
@@ -794,9 +794,9 @@ func mapParsedQuotaReason(reason v1alpha1.ReasonCode) (v1alpha1.ReasonCode, v1al
 func quotaLimitations(reason v1alpha1.ReasonCode) []string {
 	switch reason {
 	case v1alpha1.ReasonWaitingForQuota, v1alpha1.ReasonWaitingForPreemptedWorkloads:
-		return []string{"QueueFlight does not infer queue position, admission time, future preemption, or autoscaler behavior."}
+		return []string{"Job Doctor does not infer queue position, admission time, future preemption, or autoscaler behavior."}
 	case v1alpha1.ReasonNoMatchingFlavor, v1alpha1.ReasonTopologyPlacementFailed:
-		return []string{"ResourceFlavor and topology fields are configuration evidence; QueueFlight does not inspect Nodes or simulate feasibility."}
+		return []string{"ResourceFlavor and topology fields are configuration evidence; Job Doctor does not inspect Nodes or simulate feasibility."}
 	default:
 		return nil
 	}
@@ -942,7 +942,7 @@ func (e *engine) assessAdmissionChecks() {
 		severityForState(state),
 		confidence,
 		summary,
-		"QueueFlight evaluated the ordered Workload admission-check states separately from quota reservation.",
+		"Job Doctor evaluated the ordered Workload admission-check states separately from quota reservation.",
 		ids,
 		objectCommands(workload.Reference),
 		nil,
@@ -977,7 +977,7 @@ func (e *engine) assessControllerHandoff() {
 			v1alpha1.SeverityWarning,
 			v1alpha1.ConfidenceUnknown,
 			"The Job controller handoff cannot be inspected.",
-			"The Workload owner is absent or unsupported in QueueFlight v0.1.",
+			"The Workload owner is absent or unsupported in Job Doctor v0.1.",
 			ids,
 			objectCommands(e.snapshot.Subject),
 			nil,
@@ -998,7 +998,7 @@ func (e *engine) assessControllerHandoff() {
 			v1alpha1.StageControllerHandoff,
 			v1alpha1.StageStateUnknown,
 			v1alpha1.ReasonUnknown,
-			"The Job uses a controller that QueueFlight v0.1 does not support.",
+			"The Job uses a controller that Job Doctor v0.1 does not support.",
 			ids...,
 		)
 		e.addFinding(
@@ -1009,10 +1009,10 @@ func (e *engine) assessControllerHandoff() {
 			v1alpha1.SeverityWarning,
 			v1alpha1.ConfidenceStructured,
 			"The Job controller handoff is unsupported.",
-			"Job spec.managedBy selects a custom controller, so QueueFlight cannot infer handoff from spec.suspend.",
+			"Job spec.managedBy selects a custom controller, so Job Doctor cannot infer handoff from spec.suspend.",
 			ids,
 			objectCommands(job.Reference),
-			[]string{"QueueFlight v0.1 only interprets controller handoff for the built-in Kubernetes Job controller."},
+			[]string{"Job Doctor v0.1 only interprets controller handoff for the built-in Kubernetes Job controller."},
 		)
 		return
 	}
@@ -1042,7 +1042,7 @@ func (e *engine) assessControllerHandoff() {
 			"Workload Admitted=True while Job spec.suspend is True.",
 			ids,
 			objectCommands(job.Reference),
-			[]string{"QueueFlight is read-only and will not unsuspend or patch the Job."},
+			[]string{"Job Doctor is read-only and will not unsuspend or patch the Job."},
 		)
 		return
 	}

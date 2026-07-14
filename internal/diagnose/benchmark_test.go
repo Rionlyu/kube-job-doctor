@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 )
 
 func BenchmarkDiagnoseLargeSnapshot(b *testing.B) {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 )
 
 func TestQuote(t *testing.T) {

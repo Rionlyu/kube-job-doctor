@@ -1,4 +1,4 @@
-// Package diagnose implements QueueFlight's pure deterministic rule engine.
+// Package diagnose implements Job Doctor's pure deterministic rule engine.
 package diagnose
 
 import (
@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/evidence"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/evidence"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
 )
 
 // Options controls report metadata without changing rule behavior.
@@ -81,8 +81,8 @@ func Diagnose(
 		Evidence:          []v1alpha1.Evidence{},
 		SuggestedCommands: []string{},
 		Limitations: []string{
-			"QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
-			"QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.",
+			"Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
+			"Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.",
 		},
 		Compatibility: v1alpha1.Compatibility{
 			KubernetesServerVersion: canonical.KubernetesServerVersion,
@@ -233,7 +233,7 @@ func (e *engine) addUnknownFinding() {
 		v1alpha1.OutcomeUnknown,
 		v1alpha1.SeverityWarning,
 		v1alpha1.ConfidenceUnknown,
-		"QueueFlight could not determine the current blocker.",
+		"Job Doctor could not determine the current blocker.",
 		"The collected structured state is insufficient for a safe classification.",
 		[]string{evidenceID},
 		nil,

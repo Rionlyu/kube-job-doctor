@@ -1,18 +1,18 @@
 name: Diagnosis gap
-description: Report evidence that QueueFlight classified incorrectly or returned Unknown
+description: Report evidence that Job Doctor classified incorrectly or returned Unknown
 title: "diagnosis: "
 labels: []
 body:
   - type: markdown
     attributes:
       value: |
-        Use this form when QueueFlight missed or misclassified a diagnosis. Never attach kubeconfigs or raw Secret manifests. A sanitized QueueFlight snapshot is optional and should be shared only after review.
+        Use this form when Job Doctor missed or misclassified a diagnosis. Never attach kubeconfigs or raw Secret manifests. A sanitized Job Doctor snapshot is optional and should be shared only after review.
   - type: input
-    id: queueflight-version
+    id: job-doctor-version
     attributes:
-      label: QueueFlight version
-      description: Paste the output of `queueflight version`.
-      placeholder: queueflight v0.1.0
+      label: Job Doctor version
+      description: Paste the output of `job-doctor version`.
+      placeholder: job-doctor v0.1.0
     validations:
       required: true
   - type: input
@@ -40,14 +40,14 @@ body:
     id: actual-diagnosis
     attributes:
       label: Actual diagnosis
-      description: Paste the sanitized QueueFlight report or the relevant finding and evidence IDs.
+      description: Paste the sanitized Job Doctor report or the relevant finding and evidence IDs.
     validations:
       required: true
   - type: textarea
     id: snapshot
     attributes:
       label: Sanitized snapshot (optional)
-      description: Attach a digest-verified QueueFlight snapshot only when safe. Review all condition, admission-check, and Event messages first; do not attach raw Kubernetes objects.
+      description: Attach a digest-verified Job Doctor snapshot only when safe. Review all condition, admission-check, and Event messages first; do not attach raw Kubernetes objects.
   - type: textarea
     id: context
     attributes:

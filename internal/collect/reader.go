@@ -57,7 +57,7 @@ func NewReader(config *rest.Config, toolVersion string) (Reader, error) {
 		return nil, errors.New("kubernetes REST config is required")
 	}
 	copyConfig := rest.CopyConfig(config)
-	copyConfig.UserAgent = "queueflight/" + toolVersion
+	copyConfig.UserAgent = "job-doctor/" + toolVersion
 	kube, err := kubernetes.NewForConfig(copyConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create Kubernetes client: %w", err)

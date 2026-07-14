@@ -1,9 +1,16 @@
 # Changelog
 
-All notable changes to QueueFlight will be documented here. The format follows
+All notable changes to Job Doctor will be documented here. The format follows
 Keep a Changelog and the project intends to use Semantic Versioning.
 
 ## [Unreleased]
+
+### Changed
+
+- Adopted the pre-release project identity **Job Doctor**, including the
+  `job-doctor` CLI, `kubectl-job-doctor` plugin binary,
+  `github.com/Rionlyu/kube-job-doctor` module, `$job-doctor` repository skill,
+  and `jobdoctor.dev/v1alpha1` public document API.
 
 ### Added
 
@@ -11,7 +18,7 @@ Keep a Changelog and the project intends to use Semantic Versioning.
 - UID-verified Job, Workload, Pod, queue, flavor, admission-check, and Event
   collection into an explicit sanitized allowlist.
 - Deterministic lifecycle rules, evidence/confidence semantics, text output,
-  and `queueflight.dev/v1alpha1` JSON output.
+  and `jobdoctor.dev/v1alpha1` JSON output.
 - Strict canonical offline snapshots with SHA-256 integrity verification and
   optional Event-message redaction.
 - `explain`, `snapshot`, `version`, and shell-completion commands plus kubectl

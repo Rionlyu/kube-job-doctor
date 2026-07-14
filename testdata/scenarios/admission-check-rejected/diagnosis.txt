@@ -1,8 +1,8 @@
-QUEUEFLIGHT
+JOB DOCTOR
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:fb297b490bd97ee2723d499a80790efd718f09f91f8f7c51447943c79366a977
+  Snapshot digest:  sha256:2e6d30e94a9662eb5064d2278600822e6a1d45da3879b82fd7e3f934c59d279c
 
 SUBJECT
   Kind:       Job
@@ -29,7 +29,7 @@ PRIMARY DIAGNOSIS
   Finding:      f005
   Reason:       AdmissionCheckRejected
   Summary:      An admission check rejected the Workload.
-  Explanation:  QueueFlight evaluated the ordered Workload admission-check states separately from quota reservation.
+  Explanation:  Job Doctor evaluated the ordered Workload admission-check states separately from quota reservation.
   Confidence:   structured
   Evidence:     e005, e007, e006
 
@@ -97,5 +97,5 @@ SAFE NEXT COMMANDS
   $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
 
 LIMITATIONS
-  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
-  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.

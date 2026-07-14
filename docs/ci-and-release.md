@@ -1,6 +1,6 @@
 # CI and release preparation
 
-QueueFlight's GitHub workflows use only repository contents and public upstream
+Job Doctor's GitHub workflows use only repository contents and public upstream
 artifacts. They do not receive a kubeconfig, cloud credential, registry token,
 SSH key, or production cluster access. Each job starts with `contents: read`
 unless a narrower or explicitly documented permission is required.
@@ -57,7 +57,7 @@ minimum runner versions documented by each action.
 
 ## Release artifacts
 
-`.goreleaser.yaml` builds `queueflight` for Linux, macOS, and Windows on amd64
+`.goreleaser.yaml` builds `job-doctor` for Linux, macOS, and Windows on amd64
 and arm64 with CGO disabled. It injects the version, full commit, commit date,
 and dirty state, normalizes archive timestamps to the commit, creates tarballs
 (ZIP on Windows), writes SHA-256 checksums, and asks pinned Syft to create an

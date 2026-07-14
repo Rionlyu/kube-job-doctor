@@ -1,6 +1,6 @@
 # Security policy
 
-QueueFlight is under early development. Security issues should be reported
+Job Doctor is under early development. Security issues should be reported
 privately through GitHub private vulnerability reporting for this repository
 once the repository is published. Do not open a public issue for a suspected
 vulnerability and do not invent or send reports to an unlisted email address.

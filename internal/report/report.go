@@ -1,4 +1,4 @@
-// Package report renders deterministic QueueFlight diagnosis documents.
+// Package report renders deterministic Job Doctor diagnosis documents.
 package report
 
 import (
@@ -7,15 +7,15 @@ import (
 	"fmt"
 	"io"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/evidence"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/evidence"
 )
 
 // Format identifies a supported report representation.
 type Format string
 
 const (
-	// FormatText is QueueFlight's stable human-readable report.
+	// FormatText is Job Doctor's stable human-readable report.
 	FormatText Format = "text"
 	// FormatJSON is the stable api/v1alpha1 Diagnosis document.
 	FormatJSON Format = "json"
@@ -63,7 +63,7 @@ func Write(writer io.Writer, diagnosis v1alpha1.Diagnosis, format Format) error 
 func prepare(diagnosis v1alpha1.Diagnosis) (v1alpha1.Diagnosis, error) {
 	if diagnosis.APIVersion != v1alpha1.APIVersion || diagnosis.Kind != v1alpha1.DiagnosisKind ||
 		diagnosis.SchemaVersion != v1alpha1.SchemaVersion {
-		return v1alpha1.Diagnosis{}, errors.New("invalid QueueFlight diagnosis type metadata")
+		return v1alpha1.Diagnosis{}, errors.New("invalid Job Doctor diagnosis type metadata")
 	}
 	if diagnosis.ToolVersion == "" || diagnosis.GeneratedAt == "" || diagnosis.Subject.Kind == "" ||
 		diagnosis.Subject.Name == "" {

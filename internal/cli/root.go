@@ -1,4 +1,4 @@
-// Package cli defines QueueFlight's side-effect-bounded command tree.
+// Package cli defines Job Doctor's side-effect-bounded command tree.
 package cli
 
 import (
@@ -8,11 +8,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Rionlyu/queueflight/internal/kubeconfig"
+	"github.com/Rionlyu/kube-job-doctor/internal/kubeconfig"
 	"github.com/spf13/cobra"
 )
 
-// Streams contains the process streams used by QueueFlight.
+// Streams contains the process streams used by Job Doctor.
 type Streams struct {
 	In     io.Reader
 	Out    io.Writer
@@ -23,7 +23,7 @@ type executionState struct {
 	helpWriteError error
 }
 
-// Run executes QueueFlight and returns its stable process exit code.
+// Run executes Job Doctor and returns its stable process exit code.
 func Run(ctx context.Context, args []string, streams Streams) int {
 	return run(ctx, args, streams, defaultDependencies())
 }
@@ -38,7 +38,7 @@ func run(ctx context.Context, args []string, streams Streams, deps dependencies)
 		err = operationalError("write help", state.helpWriteError)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintf(streams.ErrOut, "queueflight: %v\n", err)
+		_, _ = fmt.Fprintf(streams.ErrOut, "job-doctor: %v\n", err)
 		return errorExitCode(err)
 	}
 	return exitSuccess
@@ -47,7 +47,7 @@ func run(ctx context.Context, args []string, streams Streams, deps dependencies)
 func newRootCommand(streams Streams, deps dependencies, state *executionState) *cobra.Command {
 	kubeFlags := kubeconfig.NewFlags()
 	root := &cobra.Command{
-		Use:           "queueflight",
+		Use:           "job-doctor",
 		Short:         "Explain why Kubernetes Jobs and Kueue Workloads have not started",
 		SilenceErrors: true,
 		SilenceUsage:  true,

@@ -7,10 +7,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 )
 
-// RenderText returns QueueFlight's stable terminal-width-independent report.
+// RenderText returns Job Doctor's stable terminal-width-independent report.
 func RenderText(diagnosis v1alpha1.Diagnosis) ([]byte, error) {
 	prepared, err := prepare(diagnosis)
 	if err != nil {
@@ -22,7 +22,7 @@ func RenderText(diagnosis v1alpha1.Diagnosis) ([]byte, error) {
 	}
 
 	var output strings.Builder
-	line(&output, "QUEUEFLIGHT")
+	line(&output, "JOB DOCTOR")
 	field(&output, "Version", prepared.ToolVersion, 17)
 	field(&output, "Source", string(prepared.Source), 17)
 	field(&output, "Evidence time", prepared.GeneratedAt, 17)

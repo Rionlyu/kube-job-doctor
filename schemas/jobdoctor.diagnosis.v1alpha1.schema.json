@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://queueflight.dev/schemas/queueflight.diagnosis.v1alpha1.schema.json",
-  "title": "QueueFlight Diagnosis v1alpha1",
-  "description": "The stable, evidence-linked QueueFlight diagnosis document.",
+  "$id": "https://jobdoctor.dev/schemas/jobdoctor.diagnosis.v1alpha1.schema.json",
+  "title": "Job Doctor Diagnosis v1alpha1",
+  "description": "The stable, evidence-linked Job Doctor diagnosis document.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -26,7 +26,7 @@
   ],
   "properties": {
     "apiVersion": {
-      "const": "queueflight.dev/v1alpha1"
+      "const": "jobdoctor.dev/v1alpha1"
     },
     "kind": {
       "const": "Diagnosis"

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/safecommand"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/safecommand"
 )
 
 func (e *engine) observation(

@@ -1,4 +1,4 @@
-// Package snapshot implements strict, deterministic QueueFlight snapshot I/O.
+// Package snapshot implements strict, deterministic Job Doctor snapshot I/O.
 package snapshot
 
 import (
@@ -16,7 +16,7 @@ import (
 	"reflect"
 	"strings"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 	kubejson "sigs.k8s.io/json"
 )
 

@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	snapshotSchemaFile  = "queueflight.snapshot.v1alpha1.schema.json"
-	diagnosisSchemaFile = "queueflight.diagnosis.v1alpha1.schema.json"
-	snapshotSchemaID    = "https://queueflight.dev/schemas/queueflight.snapshot.v1alpha1.schema.json"
-	diagnosisSchemaID   = "https://queueflight.dev/schemas/queueflight.diagnosis.v1alpha1.schema.json"
+	snapshotSchemaFile  = "jobdoctor.snapshot.v1alpha1.schema.json"
+	diagnosisSchemaFile = "jobdoctor.diagnosis.v1alpha1.schema.json"
+	snapshotSchemaID    = "https://jobdoctor.dev/schemas/jobdoctor.snapshot.v1alpha1.schema.json"
+	diagnosisSchemaID   = "https://jobdoctor.dev/schemas/jobdoctor.diagnosis.v1alpha1.schema.json"
 )
 
 type compiledSchemas struct {

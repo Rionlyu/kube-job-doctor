@@ -1,8 +1,8 @@
-# QueueFlight Kind end-to-end tests
+# Job Doctor Kind end-to-end tests
 
 These tests are optional because they create and delete a disposable Kind
 cluster. The ordinary `go test ./...` run reports them as skipped unless
-`QUEUEFLIGHT_E2E=1` is set.
+`JOB_DOCTOR_E2E=1` is set.
 
 Run the pinned harness from the repository root:
 
@@ -29,7 +29,7 @@ the same release's multi-platform image digest
 `sha256:f0a6e65d300269ef525a07fdde8ce73df551856d881d1f0aadcf440dc6ea0b5a`.
 Scenario Pods use the multi-platform agnhost 2.53 digest
 `sha256:99c6b4bb4a1e1df3f0b3752168c89358794d02258ebebc26bf21c29399011a85`.
-To avoid a network download, set `QUEUEFLIGHT_KUEUE_MANIFEST` to a local copy
+To avoid a network download, set `JOB_DOCTOR_KUEUE_MANIFEST` to a local copy
 with that exact digest.
 
 The scenarios cover:
@@ -41,7 +41,7 @@ The scenarios cover:
    node, producing a real kube-scheduler `FailedScheduling` event.
 
 The harness never uses the current kubectl context. It gives Kind a temporary
-kubeconfig, passes that path to every kubectl and QueueFlight invocation,
+kubeconfig, passes that path to every kubectl and Job Doctor invocation,
 removes common cloud-credential variables from child-process environments,
 uses a unique cluster and namespace, and deletes the cluster on exit. Failure
 diagnostics contain only synthetic resources from that disposable cluster and

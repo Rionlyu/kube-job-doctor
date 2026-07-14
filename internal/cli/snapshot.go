@@ -3,11 +3,11 @@ package cli
 import (
 	"fmt"
 
-	"github.com/Rionlyu/queueflight/internal/collect"
-	"github.com/Rionlyu/queueflight/internal/kubeconfig"
-	"github.com/Rionlyu/queueflight/internal/lineage"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
-	"github.com/Rionlyu/queueflight/internal/version"
+	"github.com/Rionlyu/kube-job-doctor/internal/collect"
+	"github.com/Rionlyu/kube-job-doctor/internal/kubeconfig"
+	"github.com/Rionlyu/kube-job-doctor/internal/lineage"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
+	"github.com/Rionlyu/kube-job-doctor/internal/version"
 	"github.com/spf13/cobra"
 )
 

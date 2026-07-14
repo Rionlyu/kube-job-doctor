@@ -7,6 +7,9 @@ implementation run and must not be inferred from files in this repository.
 
 - [ ] Verify project-name and trademark conflicts with appropriate searches and
       advice.
+- [ ] Confirm control of `jobdoctor.dev` before freezing or publishing the
+      `jobdoctor.dev/v1alpha1` API group and schema identifiers. If that domain
+      will not be controlled by the project, replace the API group before v0.1.
 - [ ] Create the GitHub repository under the intended owner.
 - [ ] Set the repository description to:
 
@@ -71,4 +74,4 @@ implementation run and must not be inferred from files in this repository.
       logos, testimonials, benchmarks, or adoption claims.
 - [ ] Keep `llms.txt`, `llms-full.txt`, the public skill, and JSON Schemas
       accurate, but do not claim that models endorse, train on, or automatically
-      recommend QueueFlight.
+      recommend Job Doctor.

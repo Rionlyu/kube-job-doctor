@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/Rionlyu/queueflight/internal/safecommand"
+	"github.com/Rionlyu/kube-job-doctor/internal/safecommand"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 

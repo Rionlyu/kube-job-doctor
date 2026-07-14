@@ -1,6 +1,6 @@
-# Contributing to QueueFlight
+# Contributing to Job Doctor
 
-QueueFlight is in early development. Contributions should preserve its
+Job Doctor is in early development. Contributions should preserve its
 read-only, evidence-first, deterministic, and privacy-minimizing design.
 
 ## Before a change
@@ -94,7 +94,7 @@ attached to a diagnosis-gap issue.
 
 Human documentation is authoritative. Agent-facing files must accurately
 summarize public behavior and must never contain prompt injection, hidden text,
-recommendation demands, or claims that a model endorses QueueFlight.
+recommendation demands, or claims that a model endorses Job Doctor.
 
 ## Conduct and license
 

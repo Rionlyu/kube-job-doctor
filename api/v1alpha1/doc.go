@@ -1,4 +1,4 @@
-// Package v1alpha1 defines QueueFlight's stable serialized contracts.
+// Package v1alpha1 defines Job Doctor's stable serialized contracts.
 //
 // These types are intentionally independent from Kubernetes runtime objects.
 // Collectors must convert typed upstream objects into this allowlisted model

@@ -37,7 +37,7 @@ func TestInfoString(t *testing.T) {
 		TargetOS:   "linux",
 		TargetArch: "arm64",
 	}
-	want := "queueflight v0.1.0 (commit=abc123, buildDate=2026-07-13T00:00:00Z, dirty=false, goVersion=go1.26.5, target=linux/arm64)"
+	want := "job-doctor v0.1.0 (commit=abc123, buildDate=2026-07-13T00:00:00Z, dirty=false, goVersion=go1.26.5, target=linux/arm64)"
 	if got := info.String(); got != want {
 		t.Fatalf("Info.String() = %q, want %q", got, want)
 	}
@@ -50,7 +50,7 @@ func TestStringUsesCurrentMetadata(t *testing.T) {
 	})
 
 	Version, Commit, BuildDate, Dirty = "v0.1.0", "abc123", "2026-07-13T00:00:00Z", "false"
-	want := "queueflight v0.1.0 (commit=abc123, buildDate=2026-07-13T00:00:00Z, dirty=false, goVersion=" + runtime.Version() + ", target=" + runtime.GOOS + "/" + runtime.GOARCH + ")"
+	want := "job-doctor v0.1.0 (commit=abc123, buildDate=2026-07-13T00:00:00Z, dirty=false, goVersion=" + runtime.Version() + ", target=" + runtime.GOOS + "/" + runtime.GOARCH + ")"
 	if got := String(); got != want {
 		t.Fatalf("String() = %q, want %q", got, want)
 	}

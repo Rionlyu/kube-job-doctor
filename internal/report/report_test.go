@@ -10,7 +10,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 )
 
 func TestParseFormat(t *testing.T) {
@@ -124,7 +124,7 @@ func TestRenderTextIncludesStableSectionsAndEscapesControls(t *testing.T) {
 		t.Fatal("RenderText() emitted a terminal escape byte")
 	}
 	for _, expected := range []string{
-		"QUEUEFLIGHT\n",
+		"JOB DOCTOR\n",
 		"SUBJECT\n",
 		"LIFECYCLE\n",
 		"PRIMARY DIAGNOSIS\n",
@@ -364,7 +364,7 @@ func validDiagnosis() v1alpha1.Diagnosis {
 			},
 		},
 		SuggestedCommands: []string{"kubectl get workload 'train-42-workload' -n 'research' --"},
-		Limitations:       []string{"QueueFlight does not simulate kube-scheduler feasibility."},
+		Limitations:       []string{"Job Doctor does not simulate kube-scheduler feasibility."},
 		Compatibility: v1alpha1.Compatibility{
 			KubernetesServerVersion: "v1.36.1",
 			KueueAPIVersion:         "kueue.x-k8s.io/v1beta2",

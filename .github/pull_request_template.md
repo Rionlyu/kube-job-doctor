@@ -6,7 +6,7 @@
 
 <!-- Explain how new findings are derived and which sanitized fields are collected. -->
 
-- [ ] The change preserves QueueFlight's read-only boundary.
+- [ ] The change preserves Job Doctor's read-only boundary.
 - [ ] New or changed findings link evidence and use the correct confidence.
 - [ ] Message-derived classifications remain version-sensitive.
 - [ ] Snapshots contain only explicitly allowlisted fields and no raw Kubernetes objects.

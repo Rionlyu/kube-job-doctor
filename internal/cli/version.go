@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/Rionlyu/queueflight/internal/version"
+	"github.com/Rionlyu/kube-job-doctor/internal/version"
 	"github.com/spf13/cobra"
 )
 
@@ -12,7 +12,7 @@ func newVersionCommand(streams Streams) *cobra.Command {
 	output := "text"
 	command := &cobra.Command{
 		Use:   "version",
-		Short: "Print QueueFlight build metadata",
+		Short: "Print Job Doctor build metadata",
 		Args: func(_ *cobra.Command, args []string) error {
 			return requireNoArgs("version", args)
 		},

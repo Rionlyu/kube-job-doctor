@@ -4,7 +4,7 @@ package safecommand
 import (
 	"strings"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 )
 
 // Quote returns one POSIX-shell-safe argument.

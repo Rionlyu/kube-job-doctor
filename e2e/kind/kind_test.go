@@ -19,11 +19,11 @@ import (
 	"testing"
 	"time"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 )
 
 const (
-	e2eOptIn = "QUEUEFLIGHT_E2E"
+	e2eOptIn = "JOB_DOCTOR_E2E"
 
 	kindVersion      = "v0.32.0"
 	kubernetesVer    = "v1.36.1"
@@ -35,7 +35,7 @@ const (
 	kueueImagePinned = "registry.k8s.io/kueue/kueue:v0.18.3@sha256:f0a6e65d300269ef525a07fdde8ce73df551856d881d1f0aadcf440dc6ea0b5a"
 	agnhostImage     = "registry.k8s.io/e2e-test-images/agnhost:2.53@sha256:99c6b4bb4a1e1df3f0b3752168c89358794d02258ebebc26bf21c29399011a85"
 
-	manifestOverride = "QUEUEFLIGHT_KUEUE_MANIFEST"
+	manifestOverride = "JOB_DOCTOR_KUEUE_MANIFEST"
 	manifestLimit    = 8 << 20
 )
 
@@ -63,17 +63,17 @@ func TestKindScenarios(t *testing.T) {
 	repoRoot := repositoryRoot(t)
 	tempDir := t.TempDir()
 	manifestPath := acquireKueueManifest(t, ctx, tempDir)
-	binary := filepath.Join(tempDir, "queueflight")
+	binary := filepath.Join(tempDir, "job-doctor")
 	if output, err := runCommand(ctx, sanitizeEnvironment(os.Environ(), ""), repoRoot, nil,
-		"go", "build", "-trimpath", "-o", binary, "./cmd/queueflight"); err != nil {
-		t.Fatalf("build QueueFlight for E2E: %v\n%s", err, output)
+		"go", "build", "-trimpath", "-o", binary, "./cmd/job-doctor"); err != nil {
+		t.Fatalf("build Job Doctor for E2E: %v\n%s", err, output)
 	}
 
 	suffix := fmt.Sprintf("%x-%x", os.Getpid(), time.Now().UnixNano())
 	h := &kindHarness{
 		repoRoot:    repoRoot,
-		clusterName: "qf-e2e-" + suffix,
-		namespace:   "queueflight-e2e-" + suffix,
+		clusterName: "job-doctor-e2e-" + suffix,
+		namespace:   "job-doctor-e2e-" + suffix,
 		kubeconfig:  filepath.Join(tempDir, "kind.kubeconfig"),
 		binary:      binary,
 	}
@@ -116,7 +116,7 @@ func TestKindScenarios(t *testing.T) {
 	}
 
 	h.applyEmbedded(t, ctx, "testdata/queues.yaml")
-	for _, name := range []string{"queueflight-healthy", "queueflight-quota", "queueflight-unschedulable"} {
+	for _, name := range []string{"job-doctor-healthy", "job-doctor-quota", "job-doctor-unschedulable"} {
 		h.kubectlMust(t, ctx, nil,
 			"wait", "--for=condition=Active", "clusterqueue/"+name, "--timeout=2m")
 	}
@@ -189,7 +189,7 @@ func TestKindScenarios(t *testing.T) {
 		if primary.Confidence != v1alpha1.ConfidenceMessageDerived {
 			t.Fatalf("unschedulable confidence = %q, want %q", primary.Confidence, v1alpha1.ConfidenceMessageDerived)
 		}
-		if !hasFailedSchedulingEvidence(diagnosis, "queueflight.dev/impossible") {
+		if !hasFailedSchedulingEvidence(diagnosis, "jobdoctor.dev/impossible") {
 			t.Fatalf("diagnosis did not preserve the real FailedScheduling event: %#v", diagnosis.Evidence)
 		}
 	})
@@ -525,7 +525,7 @@ func (h *kindHarness) waitForDiagnosis(
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	var latest v1alpha1.Diagnosis
-	err := poll(ctx, "QueueFlight diagnosis for Job "+job, func() (bool, string) {
+	err := poll(ctx, "Job Doctor diagnosis for Job "+job, func() (bool, string) {
 		diagnosis, output, err := h.diagnose(ctx, job)
 		if err != nil {
 			return false, err.Error() + ": " + compact(output)
@@ -555,7 +555,7 @@ func (h *kindHarness) diagnose(ctx context.Context, job string) (v1alpha1.Diagno
 	}
 	var diagnosis v1alpha1.Diagnosis
 	if err := json.Unmarshal([]byte(output), &diagnosis); err != nil {
-		return v1alpha1.Diagnosis{}, output, fmt.Errorf("decode QueueFlight JSON: %w", err)
+		return v1alpha1.Diagnosis{}, output, fmt.Errorf("decode Job Doctor JSON: %w", err)
 	}
 	return diagnosis, output, nil
 }

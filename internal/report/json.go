@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
 )
 
 // RenderJSON returns an indented deterministic v1alpha1 Diagnosis document.

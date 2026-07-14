@@ -1,8 +1,8 @@
 package v1alpha1
 
 const (
-	// APIVersion is the serialized API group and version for QueueFlight v0.1.
-	APIVersion = "queueflight.dev/v1alpha1"
+	// APIVersion is the serialized API group and version for Job Doctor v0.1.
+	APIVersion = "jobdoctor.dev/v1alpha1"
 	// SchemaVersion identifies the v0.1 document schema.
 	SchemaVersion = "v1alpha1"
 	// DiagnosisKind is the kind discriminator for a diagnosis document.
@@ -25,7 +25,7 @@ const (
 	OutcomeUnknown   Outcome = "unknown"
 )
 
-// LifecycleStage identifies a canonical point in the QueueFlight lifecycle.
+// LifecycleStage identifies a canonical point in the Job Doctor lifecycle.
 type LifecycleStage string
 
 const (
@@ -98,7 +98,7 @@ const (
 	DiagnosisSourceSnapshot DiagnosisSource = "snapshot"
 )
 
-// ReasonCode is a stable QueueFlight classification, distinct from raw
+// ReasonCode is a stable Job Doctor classification, distinct from raw
 // Kubernetes or Kueue reason strings.
 type ReasonCode string
 

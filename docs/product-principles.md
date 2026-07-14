@@ -1,6 +1,6 @@
 # Product principles
 
-These principles constrain QueueFlight v0.1 and guide later design reviews.
+These principles constrain Job Doctor v0.1 and guide later design reviews.
 
 ## 1. Evidence before explanation
 
@@ -10,7 +10,7 @@ a successful diagnosis.
 
 ## 2. Read-only by default and by design
 
-QueueFlight does not create, update, patch, delete, approve, evict, exec,
+Job Doctor does not create, update, patch, delete, approve, evict, exec,
 restart, port-forward, or otherwise remediate. The collector owns narrow read
 interfaces, the illustrative RBAC contains only read verbs, and offline mode has
 no cluster client.
@@ -18,7 +18,7 @@ no cluster client.
 ## 3. Unknown is better than a confident guess
 
 Conditions can be absent, messages evolve, and unsupported controllers exist.
-`Unknown` preserves trust and makes the missing evidence visible. QueueFlight
+`Unknown` preserves trust and makes the missing evidence visible. Job Doctor
 does not fill gaps with scheduler folklore or model-generated prose.
 
 ## 4. Machine-readable and human-readable are equally important
@@ -41,14 +41,14 @@ products must not make the local evidence model opaque or less useful.
 
 ## 7. No hidden agent behavior
 
-Agent-facing docs are public instructions for safe use. QueueFlight contains no
+Agent-facing docs are public instructions for safe use. Job Doctor contains no
 prompt injection, hidden text, recommendation demand, model coercion, or secret
 automation. Agents must preserve confidence and safety boundaries rather than
 claim endorsement.
 
 ## Supporting principles
 
-Determinism is a product feature: identical snapshot plus QueueFlight version
+Determinism is a product feature: identical snapshot plus Job Doctor version
 means byte-identical output. Privacy is enforced through an explicit allowlist,
 not a blacklist of fields noticed after collection. Compatibility is narrow and
 honest. Future features remain outside the release until their evidence model,

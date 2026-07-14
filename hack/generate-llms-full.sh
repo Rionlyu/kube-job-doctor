@@ -6,11 +6,11 @@ root_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 output_file="$root_dir/llms-full.txt"
 mode=${1:-"--check"}
 
-temporary_file=$(mktemp "${TMPDIR:-/tmp}/queueflight-llms-full.XXXXXX")
+temporary_file=$(mktemp "${TMPDIR:-/tmp}/job-doctor-llms-full.XXXXXX")
 trap 'rm -f "$temporary_file"' EXIT HUP INT TERM
 
 {
-  printf '%s\n\n' '# QueueFlight full model context'
+  printf '%s\n\n' '# Job Doctor full model context'
   printf '%s\n' 'This file is generated from the public sources named below.'
   for source in \
     README.md \
@@ -19,7 +19,7 @@ trap 'rm -f "$temporary_file"' EXIT HUP INT TERM
     docs/privacy-and-security.md \
     docs/compatibility.md \
     docs/for-agents.md \
-    schemas/queueflight.diagnosis.v1alpha1.schema.json
+    schemas/jobdoctor.diagnosis.v1alpha1.schema.json
   do
     printf '\n---\n\n## Source: `%s`\n\n' "$source"
     case "$source" in

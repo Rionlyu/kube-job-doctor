@@ -1,5 +1,5 @@
 {
-  "apiVersion": "queueflight.dev/v1alpha1",
+  "apiVersion": "jobdoctor.dev/v1alpha1",
   "kind": "Diagnosis",
   "schemaVersion": "v1alpha1",
   "toolVersion": "v0.1.0-fixture",
@@ -138,7 +138,7 @@
       "severity": "info",
       "confidence": "observed",
       "summary": "The requested subject exists.",
-      "explanation": "QueueFlight collected the requested object by exact namespace and name.",
+      "explanation": "Job Doctor collected the requested object by exact namespace and name.",
       "evidenceIds": [
         "e001"
       ],
@@ -156,7 +156,7 @@
       "severity": "info",
       "confidence": "observed",
       "summary": "The Kueue Workload was found.",
-      "explanation": "QueueFlight verified the supported subject or controller-owner relationship.",
+      "explanation": "Job Doctor verified the supported subject or controller-owner relationship.",
       "evidenceIds": [
         "e002"
       ],
@@ -199,7 +199,7 @@
         "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload"
       ],
       "limitations": [
-        "QueueFlight does not infer queue position, admission time, future preemption, or autoscaler behavior."
+        "Job Doctor does not infer queue position, admission time, future preemption, or autoscaler behavior."
       ]
     }
   ],
@@ -293,13 +293,13 @@
     "kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload"
   ],
   "limitations": [
-    "QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
-    "QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation."
+    "Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
+    "Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation."
   ],
   "compatibility": {
     "kubernetesServerVersion": "v1.36.1",
     "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
     "snapshotVersion": "v1alpha1"
   },
-  "snapshotDigest": "ed453100f58d5a7f76922684c017a3f797a71a3b87002f33de364651aa2698c8"
+  "snapshotDigest": "6379f74e9b4eb43919e87968532f21f8df1299cf60cd475338baf17db6eab653"
 }

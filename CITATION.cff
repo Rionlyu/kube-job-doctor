@@ -1,9 +1,9 @@
 cff-version: 1.2.0
-message: "If QueueFlight helps your work, cite this software."
-title: "QueueFlight"
+message: "If Job Doctor helps your work, cite this software."
+title: "Job Doctor"
 type: software
 authors:
-  - name: "QueueFlight contributors"
-repository-code: "https://github.com/Rionlyu/queueflight"
+  - name: "Job Doctor contributors"
+repository-code: "https://github.com/Rionlyu/kube-job-doctor"
 license: Apache-2.0
 version: 0.1.0-dev

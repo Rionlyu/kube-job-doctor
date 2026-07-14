@@ -1,5 +1,5 @@
 {
-  "apiVersion": "queueflight.dev/v1alpha1",
+  "apiVersion": "jobdoctor.dev/v1alpha1",
   "kind": "Diagnosis",
   "schemaVersion": "v1alpha1",
   "toolVersion": "v0.1.0-fixture",
@@ -155,7 +155,7 @@
       "severity": "info",
       "confidence": "observed",
       "summary": "The requested subject exists.",
-      "explanation": "QueueFlight collected the requested object by exact namespace and name.",
+      "explanation": "Job Doctor collected the requested object by exact namespace and name.",
       "evidenceIds": [
         "e001"
       ],
@@ -173,7 +173,7 @@
       "severity": "info",
       "confidence": "observed",
       "summary": "The Kueue Workload was found.",
-      "explanation": "QueueFlight verified the supported subject or controller-owner relationship.",
+      "explanation": "Job Doctor verified the supported subject or controller-owner relationship.",
       "evidenceIds": [
         "e002"
       ],
@@ -224,7 +224,7 @@
       "severity": "info",
       "confidence": "structured",
       "summary": "Admission checks are ready.",
-      "explanation": "QueueFlight evaluated the ordered Workload admission-check states separately from quota reservation.",
+      "explanation": "Job Doctor evaluated the ordered Workload admission-check states separately from quota reservation.",
       "evidenceIds": [
         "e005",
         "e006"
@@ -444,13 +444,13 @@
     "kubectl get events -n research --field-selector involvedObject.uid=pod-uid"
   ],
   "limitations": [
-    "QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
-    "QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation."
+    "Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.",
+    "Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation."
   ],
   "compatibility": {
     "kubernetesServerVersion": "v1.36.1",
     "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
     "snapshotVersion": "v1alpha1"
   },
-  "snapshotDigest": "7f852497e245674579f047e32ee309b2b99dde99ee1b18148309402534f90f2d"
+  "snapshotDigest": "dc4166e633566e4bdf87bc6a9cca1c161027599249c03ce698b3500df785d0f1"
 }

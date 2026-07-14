@@ -1,6 +1,6 @@
 # Compatibility
 
-QueueFlight v0.1 freezes one narrow compatibility baseline:
+Job Doctor v0.1 freezes one narrow compatibility baseline:
 
 | Component | Baseline |
 | --- | --- |
@@ -9,10 +9,10 @@ QueueFlight v0.1 freezes one narrow compatibility baseline:
 | Kueue API | `kueue.x-k8s.io/v1beta2` |
 | Kubernetes Go modules | v0.36.1 |
 | Cobra | v1.10.2 |
-| Snapshot/report API | `queueflight.dev/v1alpha1` |
+| Snapshot/report API | `jobdoctor.dev/v1alpha1` |
 
 The Kubernetes module versions come from Kueue v0.18.3's own module baseline;
-they were not selected independently. QueueFlight imports the generated Kueue
+they were not selected independently. Job Doctor imports the generated Kueue
 v1beta2 typed client from that release.
 
 ## Supported subjects and APIs
@@ -21,13 +21,13 @@ The only subjects in v0.1 are namespaced `batch/v1` Jobs and
 `kueue.x-k8s.io/v1beta2` Workloads. Job traversal supports Kueue's built-in Job
 integration and verifies controller ownership before following related objects.
 An explicit custom `Job.spec.managedBy` makes controller handoff unsupported;
-QueueFlight can still diagnose Pods it directly observes for that Job.
+Job Doctor can still diagnose Pods it directly observes for that Job.
 
 There is no v1beta1 fallback. If the v1beta2 API or required resources are
-absent, QueueFlight returns an operational compatibility error rather than
+absent, Job Doctor returns an operational compatibility error rather than
 silently querying a different contract.
 
-QueueFlight reads core/v1 Pods and Events, batch/v1 Jobs, and Kueue v1beta2
+Job Doctor reads core/v1 Pods and Events, batch/v1 Jobs, and Kueue v1beta2
 Workloads, LocalQueues, ClusterQueues, ResourceFlavors, and AdmissionChecks.
 
 ## Cluster versions
@@ -35,17 +35,17 @@ Workloads, LocalQueues, ClusterQueues, ResourceFlavors, and AdmissionChecks.
 The baseline is built and type-checked against Kubernetes v0.36.1 libraries.
 The optional E2E harness pins Kubernetes v1.36.1 because it is in Kueue
 v0.18.3's tested matrix and the default for Kueue's common Kind tests. Kueue's
-matrix also includes Kubernetes 1.34.8 and 1.35.5, but QueueFlight does not claim
+matrix also includes Kubernetes 1.34.8 and 1.35.5, but Job Doctor does not claim
 those combinations passed locally unless the E2E harness was actually run.
 
 Client/server version skew outside the pinned baseline may work according to
-Kubernetes compatibility guarantees, but it is not a QueueFlight v0.1 support
-claim. Include exact QueueFlight, Kubernetes, and Kueue versions in bug reports.
+Kubernetes compatibility guarantees, but it is not a Job Doctor v0.1 support
+claim. Include exact Job Doctor, Kubernetes, and Kueue versions in bug reports.
 
 ## Message parsers
 
 Kueue condition messages and kube-scheduler Event wording can change without a
-typed API change. QueueFlight classifies only inspected fragments, labels the
+typed API change. Job Doctor classifies only inspected fragments, labels the
 result `message-derived`, marks evidence version-sensitive, and falls back to a
 broader reason or `Unknown` for unrecognized wording.
 
@@ -59,7 +59,7 @@ added.
 
 ## Public document versioning
 
-`WorkloadSnapshot` and `Diagnosis` use `queueflight.dev/v1alpha1` and checked-in
+`WorkloadSnapshot` and `Diagnosis` use `jobdoctor.dev/v1alpha1` and checked-in
 Draft 2020-12 JSON Schemas. The snapshot also records Kueue API and Kubernetes
 server versions without recording an API-server address.
 

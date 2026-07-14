@@ -1,8 +1,8 @@
-QUEUEFLIGHT
+JOB DOCTOR
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:7f852497e245674579f047e32ee309b2b99dde99ee1b18148309402534f90f2d
+  Snapshot digest:  sha256:dc4166e633566e4bdf87bc6a9cca1c161027599249c03ce698b3500df785d0f1
 
 SUBJECT
   Kind:       Job
@@ -112,5 +112,5 @@ SAFE NEXT COMMANDS
   $ kubectl get events -n research --field-selector involvedObject.uid=pod-uid
 
 LIMITATIONS
-  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
-  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.

@@ -1,4 +1,4 @@
-// Command queueflight provides read-only diagnostics for Kubernetes Jobs and
+// Command job-doctor provides read-only diagnostics for Kubernetes Jobs and
 // Kueue Workloads.
 package main
 
@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/Rionlyu/queueflight/internal/cli"
+	"github.com/Rionlyu/kube-job-doctor/internal/cli"
 )
 
 func main() {

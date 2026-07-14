@@ -1,8 +1,8 @@
-QUEUEFLIGHT
+JOB DOCTOR
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:4ad7e8b50729b3a16a2d7826a8e712178a059ec75b4086b0a3368b1a3b2623a2
+  Snapshot digest:  sha256:a4866d7004f7357b212d18da496e9ac8405741bfc96634509961fe05a67440c9
 
 SUBJECT
   Kind:       Job
@@ -128,5 +128,5 @@ SAFE NEXT COMMANDS
   $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
 
 LIMITATIONS
-  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
-  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.

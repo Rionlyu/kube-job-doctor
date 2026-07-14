@@ -1,4 +1,4 @@
-module github.com/Rionlyu/queueflight
+module github.com/Rionlyu/kube-job-doctor
 
 go 1.26.0
 

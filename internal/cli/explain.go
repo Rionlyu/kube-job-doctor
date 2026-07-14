@@ -3,14 +3,14 @@ package cli
 import (
 	"fmt"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/collect"
-	"github.com/Rionlyu/queueflight/internal/diagnose"
-	"github.com/Rionlyu/queueflight/internal/kubeconfig"
-	"github.com/Rionlyu/queueflight/internal/lineage"
-	"github.com/Rionlyu/queueflight/internal/report"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
-	"github.com/Rionlyu/queueflight/internal/version"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/collect"
+	"github.com/Rionlyu/kube-job-doctor/internal/diagnose"
+	"github.com/Rionlyu/kube-job-doctor/internal/kubeconfig"
+	"github.com/Rionlyu/kube-job-doctor/internal/lineage"
+	"github.com/Rionlyu/kube-job-doctor/internal/report"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
+	"github.com/Rionlyu/kube-job-doctor/internal/version"
 	"github.com/spf13/cobra"
 )
 

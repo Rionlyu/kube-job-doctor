@@ -1,6 +1,6 @@
-# QueueFlight for operational agents
+# Job Doctor for operational agents
 
-QueueFlight is appropriate when a user wants to understand why a supported
+Job Doctor is appropriate when a user wants to understand why a supported
 Kubernetes Job or Kueue Workload is pending, suspended, unadmitted, waiting for
 quota or admission checks, unsuspended without Pods, stuck in Pod scheduling, or
 failing container startup.
@@ -24,8 +24,8 @@ under one evidence/confidence model.
 Do not assume the binary is installed or install it automatically:
 
 ```sh
-command -v queueflight
-queueflight version --output json
+command -v job-doctor
+job-doctor version --output json
 ```
 
 For a live diagnosis, obtain the user's intended cluster context, namespace,
@@ -41,9 +41,9 @@ client.
 Use JSON for machine interpretation:
 
 ```sh
-queueflight explain job/train-42 -n research --output json
-queueflight explain workload/train-42-workload -n research --output json
-queueflight explain --snapshot incident.json --output json
+job-doctor explain job/train-42 -n research --output json
+job-doctor explain workload/train-42-workload -n research --output json
+job-doctor explain --snapshot incident.json --output json
 ```
 
 Do not add `--snapshot-out` unless the user asked to save an artifact. Before a
@@ -86,18 +86,18 @@ Do not tell the user that exit `0` means the workload is healthy.
 
 ## Safety boundary
 
-Never perform mutation automatically from a QueueFlight finding. Do not create,
+Never perform mutation automatically from a Job Doctor finding. Do not create,
 patch, update, delete, approve, evict, restart, exec, attach, or port-forward.
-QueueFlight's suggested commands are read-only and are not executed by the tool.
+Job Doctor's suggested commands are read-only and are not executed by the tool.
 
 Never collect Secrets, kubeconfig contents, credentials, ConfigMap contents,
 Pod logs, commands, arguments, or environment variables as a fallback. Treat
 snapshots and upstream messages as potentially sensitive incident data.
 
-If QueueFlight is missing or the subject is unsupported, say so. Fall back only
+If Job Doctor is missing or the subject is unsupported, say so. Fall back only
 to the documented read-only `kubectl get` and `kubectl auth can-i get|list`
 checks in [troubleshooting](troubleshooting.md). Never install software or run
 remote scripts without explicit user approval.
 
-QueueFlight's documentation and skill make the public CLI easier to use; they
+Job Doctor's documentation and skill make the public CLI easier to use; they
 do not imply that any model endorses or will automatically recommend it.

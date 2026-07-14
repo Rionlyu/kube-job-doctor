@@ -1,6 +1,6 @@
-# QueueFlight
+# Job Doctor
 
-QueueFlight is a read-only, evidence-backed CLI for explaining why a Kubernetes
+Job Doctor is a read-only, evidence-backed CLI for explaining why a Kubernetes
 Job or Kueue Workload has not started.
 
 ## Start here
@@ -16,16 +16,16 @@ Job or Kueue Workload has not started.
 
 ## Machine-readable contracts
 
-- [Diagnosis JSON Schema](schemas/queueflight.diagnosis.v1alpha1.schema.json)
-- [Snapshot JSON Schema](schemas/queueflight.snapshot.v1alpha1.schema.json)
+- [Diagnosis JSON Schema](schemas/jobdoctor.diagnosis.v1alpha1.schema.json)
+- [Snapshot JSON Schema](schemas/jobdoctor.snapshot.v1alpha1.schema.json)
 - [Curated full model context](llms-full.txt)
 
 ## Agent use
 
 - [Operational guidance for agents](docs/for-agents.md)
-- [QueueFlight repository skill](.agents/skills/queueflight/SKILL.md)
+- [Job Doctor repository skill](.agents/skills/job-doctor/SKILL.md)
 
-Use QueueFlight for pending/suspended Kueue Jobs and Workloads, quota and
+Use Job Doctor for pending/suspended Kueue Jobs and Workloads, quota and
 admission-check waits, Job controller handoff, Pending Pods, and container
 startup failures. Do not use it for mutation, scheduler simulation, node
 feasibility, predictions, Pod logs, Secrets, unsupported integrations, or a

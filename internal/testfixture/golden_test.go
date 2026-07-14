@@ -13,11 +13,11 @@ import (
 	"strings"
 	"testing"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/diagnose"
-	"github.com/Rionlyu/queueflight/internal/evidence"
-	"github.com/Rionlyu/queueflight/internal/report"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/diagnose"
+	"github.com/Rionlyu/kube-job-doctor/internal/evidence"
+	"github.com/Rionlyu/kube-job-doctor/internal/report"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
 )
 
 type goldenExpectation struct {
@@ -152,7 +152,7 @@ func testGoldenScenario(t *testing.T, directory string, want goldenExpectation) 
 	readme := string(readFile(t, filepath.Join(directory, "README.md")))
 	for _, required := range []string{
 		"Provenance: `synthetic`",
-		"queueflight explain --snapshot testdata/scenarios/",
+		"job-doctor explain --snapshot testdata/scenarios/",
 		"not a production incident",
 		"contains no customer or production-cluster data",
 	} {

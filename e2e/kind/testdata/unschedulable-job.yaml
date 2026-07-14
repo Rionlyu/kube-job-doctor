@@ -17,4 +17,4 @@ spec:
         command: ["/agnhost", "pause"]
         resources:
           requests:
-            queueflight.dev/impossible: "1"
+            jobdoctor.dev/impossible: "1"

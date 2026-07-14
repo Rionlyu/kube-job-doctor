@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/lineage"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/lineage"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

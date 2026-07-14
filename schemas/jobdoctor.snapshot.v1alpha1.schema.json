@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://queueflight.dev/schemas/queueflight.snapshot.v1alpha1.schema.json",
-  "title": "QueueFlight WorkloadSnapshot v1alpha1",
-  "description": "The strict, sanitized, portable QueueFlight diagnosis input.",
+  "$id": "https://jobdoctor.dev/schemas/jobdoctor.snapshot.v1alpha1.schema.json",
+  "title": "Job Doctor WorkloadSnapshot v1alpha1",
+  "description": "The strict, sanitized, portable Job Doctor diagnosis input.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,7 +23,7 @@
   ],
   "properties": {
     "apiVersion": {
-      "const": "queueflight.dev/v1alpha1"
+      "const": "jobdoctor.dev/v1alpha1"
     },
     "kind": {
       "const": "WorkloadSnapshot"

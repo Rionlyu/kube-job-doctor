@@ -1,13 +1,13 @@
-# QueueFlight
+# Job Doctor
 
-QueueFlight is a read-only, evidence-backed CLI that explains why a Kubernetes
+Job Doctor is a read-only, evidence-backed CLI that explains why a Kubernetes
 Job or Kueue Workload has not started.
 
-**Status: Early development / v0.1.** QueueFlight targets Kueue v0.18.3 and its
+**Status: Early development / v0.1.** Job Doctor targets Kueue v0.18.3 and its
 production `kueue.x-k8s.io/v1beta2` API. It is not yet a production-readiness
 claim, and no release artifacts have been published from this repository.
 
-QueueFlight is for platform engineers, batch and ML workload owners, and
+Job Doctor is for platform engineers, batch and ML workload owners, and
 support engineers asking:
 
 - “Why is my Kueue Job pending?”
@@ -29,7 +29,7 @@ Kubernetes Job
   → Pods and Kubernetes Events
 ```
 
-QueueFlight does not reproduce Kueue or kube-scheduler. It reports what the
+Job Doctor does not reproduce Kueue or kube-scheduler. It reports what the
 collected state proves, labels message parsing as version-sensitive, and returns
 `Unknown` when the evidence is insufficient.
 
@@ -40,32 +40,32 @@ checkout:
 
 ```sh
 make build
-./bin/queueflight version
+./bin/job-doctor version
 ```
 
 The repository includes synthetic, sanitized snapshots, so the first diagnosis
 does not need a cluster:
 
 ```sh
-./bin/queueflight explain \
+./bin/job-doctor explain \
   --snapshot testdata/scenarios/localqueue-missing/snapshot.json
 ```
 
 For a live namespaced diagnosis using your selected kubeconfig context:
 
 ```sh
-./bin/queueflight explain job/train-42 -n research
-./bin/queueflight explain workload/train-42-workload -n research --output json
+./bin/job-doctor explain job/train-42 -n research
+./bin/job-doctor explain workload/train-42-workload -n research --output json
 ```
 
-Install the same binary as `kubectl-queueflight` to use it as a kubectl plugin:
+Install the same binary as `kubectl-job-doctor` to use it as a kubectl plugin:
 
 ```sh
 make build-kubectl-plugin
-kubectl queueflight explain job/train-42 -n research
+kubectl job-doctor explain job/train-42 -n research
 ```
 
-QueueFlight uses the normal kubeconfig loading rules plus `--kubeconfig` and
+Job Doctor uses the normal kubeconfig loading rules plus `--kubeconfig` and
 `--context`. The illustrative [read-only RBAC](deploy/rbac/read-only.yaml)
 contains only the `get` and `list` permissions used by v0.1.
 
@@ -75,11 +75,11 @@ This is the complete deterministic output for the checked-in synthetic missing
 LocalQueue scenario:
 
 ```text
-QUEUEFLIGHT
+JOB DOCTOR
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:b945c50b4924c1b2b4964eeb1a7e1be514db19f3a8031e195f1e5d7715d1218d
+  Snapshot digest:  sha256:97d56d61c3b10302aebf2531dbfac32a28d7cbfc1758c356d7f2c7c469e504f7
 
 SUBJECT
   Kind:       Job
@@ -106,7 +106,7 @@ PRIMARY DIAGNOSIS
   Finding:      f003
   Reason:       LocalQueueNotFound
   Summary:      The referenced LocalQueue does not exist.
-  Explanation:  QueueFlight performed an exact namespaced LocalQueue read.
+  Explanation:  Job Doctor performed an exact namespaced LocalQueue read.
   Confidence:   observed
   Evidence:     e003
 
@@ -153,8 +153,8 @@ SAFE NEXT COMMANDS
   $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
 
 LIMITATIONS
-  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
-  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
 ```
 
 ## What v0.1 diagnoses
@@ -167,10 +167,10 @@ state takes precedence over stale Events.
 
 Scheduler-message subcategories include insufficient resources, untolerated
 taints, affinity or selector mismatch, topology-spread mismatch, and volume
-binding. QueueFlight applies that version-sensitive parser only when the Pod and
+binding. Job Doctor applies that version-sensitive parser only when the Pod and
 Event identify the built-in scheduler. Matched findings are `message-derived`;
 custom-scheduler and unrecognized messages remain observed evidence behind the
-generic `PodUnschedulable` result. QueueFlight never claims node feasibility or
+generic `PodUnschedulable` result. Job Doctor never claims node feasibility or
 resource fragmentation.
 
 See [the diagnosis model](docs/diagnosis-model.md) and
@@ -182,16 +182,16 @@ reason codes and precedence rules.
 Collect one strict, digest-verified JSON snapshot:
 
 ```sh
-./bin/queueflight snapshot job/train-42 \
+./bin/job-doctor snapshot job/train-42 \
   -n research \
   --redact-event-messages \
   -o incident.json
 
-./bin/queueflight explain --snapshot incident.json --output json
+./bin/job-doctor explain --snapshot incident.json --output json
 ```
 
 Offline explain rejects live-only flags and never initializes a Kubernetes
-client. Snapshot files contain QueueFlight-owned allowlisted summaries, not raw
+client. Snapshot files contain Job Doctor's allowlisted summaries, not raw
 Kubernetes objects. Typed collection excludes Secrets, logs, kubeconfig data,
 commands, arguments, environment variables, ConfigMap contents,
 service-account tokens, Nodes, and raw image references. Recognizable sensitive
@@ -207,13 +207,13 @@ to an issue or support request.
 ## CLI contract
 
 ```text
-queueflight explain job/<name>
-queueflight explain workload/<name>
-queueflight explain --snapshot <file>
-queueflight snapshot job/<name> -o <file|->
-queueflight snapshot workload/<name> -o <file|->
-queueflight version [--output text|json]
-queueflight completion bash|zsh|fish|powershell
+job-doctor explain job/<name>
+job-doctor explain workload/<name>
+job-doctor explain --snapshot <file>
+job-doctor snapshot job/<name> -o <file|->
+job-doctor snapshot workload/<name> -o <file|->
+job-doctor version [--output text|json]
+job-doctor completion bash|zsh|fish|powershell
 ```
 
 A blocked, waiting, failed, running, or successful workload still exits `0`:
@@ -222,7 +222,7 @@ snapshot, timeout, and write failures exit `1`; invalid command usage exits `2`.
 
 ## Deliberate boundaries
 
-QueueFlight v0.1 is not a scheduler, Kubernetes operator, mutation or
+Job Doctor v0.1 is not a scheduler, Kubernetes operator, mutation or
 remediation engine, scheduler simulator, queue-time predictor, dashboard,
 database, cluster watcher, SaaS backend, LLM diagnosis system, or node-level
 feasibility calculator. It does not support Ray, JobSet, Kubeflow, DRA, or
@@ -263,5 +263,5 @@ make test-e2e     # creates a disposable Kind cluster when prerequisites exist
 - [Security policy](SECURITY.md)
 - [Living v0.1 execution plan](docs/exec-plans/v0.1-mvp.md)
 
-QueueFlight is licensed under Apache-2.0. See [LICENSE](LICENSE) and
+Job Doctor is licensed under Apache-2.0. See [LICENSE](LICENSE) and
 [NOTICE](NOTICE).

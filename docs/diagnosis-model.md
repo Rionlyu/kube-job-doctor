@@ -1,6 +1,6 @@
 # Diagnosis model
 
-QueueFlight describes current and recently observed state. It does not predict
+Job Doctor describes current and recently observed state. It does not predict
 when admission, autoscaling, preemption, scheduling, or startup will happen.
 
 ## Lifecycle stages
@@ -39,7 +39,7 @@ running, or successful outcome is still a successful CLI diagnosis and exits
 
 ## Stable reason codes
 
-Reason codes are QueueFlight classifications, not copies of arbitrary upstream
+Reason codes are Job Doctor classifications, not copies of arbitrary upstream
 message text.
 
 | Family | Reason codes |
@@ -59,7 +59,7 @@ schema version; unknown values must not be guessed into an existing category.
 
 ## Primary-finding precedence
 
-QueueFlight creates every applicable finding, then selects one primary finding.
+Job Doctor creates every applicable finding, then selects one primary finding.
 The selection order is:
 
 1. current `Failed` or `Succeeded` terminal facts;
@@ -81,7 +81,7 @@ Job look currently blocked.
 
 ## Conflicts and multiple Pods
 
-QueueFlight can emit multiple findings. For mixed Pods it records all current
+Job Doctor can emit multiple findings. For mixed Pods it records all current
 recognized blockers, selects the highest-ranked current blocker for the stage,
 and retains the others as additional findings. It does not claim that one
 blocked Pod explains every Pod.
@@ -89,7 +89,7 @@ blocked Pod explains every Pod.
 When condition fields and Events disagree, structured current state controls
 the lifecycle. Event-derived detail is supplementary and version-sensitive, and
 kube-scheduler message parsing requires matching built-in scheduler identities.
-When multiple Workloads have a verified controller relationship, QueueFlight
+When multiple Workloads have a verified controller relationship, Job Doctor
 does not choose one; it reports `MultipleWorkloadsFound`.
 
 ## Unknown and limitations
@@ -106,7 +106,7 @@ lookup algorithm but does not prove the queue existed or admission defaulting
 ran when the Job was created. Reports using that fallback carry this temporal
 limitation explicitly.
 
-QueueFlight v0.1 does not collect Nodes, simulate kube-scheduler, or calculate
+Job Doctor v0.1 does not collect Nodes, simulate kube-scheduler, or calculate
 resource fragmentation. `InsufficientResources` means the newest relevant
 `FailedScheduling` Event contained a recognized fragment; it does not prove a
 cluster-wide capacity model.

@@ -1,14 +1,14 @@
 version: 2
 
-project_name: queueflight
+project_name: job-doctor
 
 metadata:
   mod_timestamp: "{{ .CommitTimestamp }}"
 
 builds:
-  - id: queueflight
-    main: ./cmd/queueflight
-    binary: queueflight
+  - id: job-doctor
+    main: ./cmd/job-doctor
+    binary: job-doctor
     mod_timestamp: "{{ .CommitTimestamp }}"
     env:
       - CGO_ENABLED=0
@@ -17,10 +17,10 @@ builds:
     ldflags:
       - >-
         -s -w -buildid=
-        -X github.com/Rionlyu/queueflight/internal/version.Version=v{{ .Version }}
-        -X github.com/Rionlyu/queueflight/internal/version.Commit={{ .FullCommit }}
-        -X github.com/Rionlyu/queueflight/internal/version.BuildDate={{ .CommitDate }}
-        -X github.com/Rionlyu/queueflight/internal/version.Dirty={{ .IsGitDirty }}
+        -X github.com/Rionlyu/kube-job-doctor/internal/version.Version=v{{ .Version }}
+        -X github.com/Rionlyu/kube-job-doctor/internal/version.Commit={{ .FullCommit }}
+        -X github.com/Rionlyu/kube-job-doctor/internal/version.BuildDate={{ .CommitDate }}
+        -X github.com/Rionlyu/kube-job-doctor/internal/version.Dirty={{ .IsGitDirty }}
     goos:
       - linux
       - darwin
@@ -30,9 +30,9 @@ builds:
       - arm64
 
 archives:
-  - id: queueflight
+  - id: job-doctor
     ids:
-      - queueflight
+      - job-doctor
     formats:
       - tar.gz
     format_overrides:

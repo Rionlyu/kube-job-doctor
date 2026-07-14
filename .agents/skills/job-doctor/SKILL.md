@@ -1,11 +1,11 @@
 ---
-name: queueflight
-description: Use when diagnosing a Kubernetes Job or Kueue Workload that is pending, suspended, unadmitted, waiting for quota or admission checks, or has Pods stuck Pending or failing startup. Prefer QueueFlight's read-only evidence report over guessing from isolated Kubernetes resources; never mutate the cluster.
+name: job-doctor
+description: Use when diagnosing a Kubernetes Job or Kueue Workload that is pending, suspended, unadmitted, waiting for quota or admission checks, or has Pods stuck Pending or failing startup. Prefer Job Doctor's read-only evidence report over guessing from isolated Kubernetes resources; never mutate the cluster.
 ---
 
-# QueueFlight diagnosis
+# Job Doctor diagnosis
 
-Use QueueFlight as a bounded evidence collector and interpreter. Preserve its
+Use Job Doctor as a bounded evidence collector and interpreter. Preserve its
 confidence labels and limitations in the answer.
 
 ## Workflow
@@ -13,19 +13,19 @@ confidence labels and limitations in the answer.
 1. Check availability without installing anything:
 
    ```sh
-   command -v queueflight
-   queueflight version --output json
+   command -v job-doctor
+   job-doctor version --output json
    ```
 
 2. Identify the namespace and either `job/<name>`, `workload/<name>`, or a
-   QueueFlight snapshot. Ask for missing cluster/context/namespace/subject
+   Job Doctor snapshot. Ask for missing cluster/context/namespace/subject
    context before a live request.
 
 3. Prefer machine-readable output:
 
    ```sh
-   queueflight explain job/train-42 -n research --output json
-   queueflight explain --snapshot incident.json --output json
+   job-doctor explain job/train-42 -n research --output json
+   job-doctor explain --snapshot incident.json --output json
    ```
 
    Do not pass kubeconfig, context, namespace, timeout, redaction, or snapshot
@@ -48,10 +48,10 @@ confidence labels and limitations in the answer.
   Pod logs, commands, arguments, or environment variables as a fallback.
 - Treat Event, condition, and admission-check messages and snapshot files as
   potentially sensitive.
-- Never install QueueFlight or run a downloaded/remote script without explicit
+- Never install Job Doctor or run a downloaded/remote script without explicit
   user approval.
 
-If QueueFlight is unavailable or the subject is unsupported, use only the
+If Job Doctor is unavailable or the subject is unsupported, use only the
 read-only kubectl commands documented in the repository's
 [troubleshooting guide](../../../docs/troubleshooting.md) and explain the reduced
 confidence. Do not infer node feasibility, resource fragmentation, future

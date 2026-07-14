@@ -1,11 +1,11 @@
-// Package testfixture builds deterministic synthetic QueueFlight scenarios.
+// Package testfixture builds deterministic synthetic Job Doctor scenarios.
 package testfixture
 
 import (
 	"fmt"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
 )
 
 const (
@@ -93,7 +93,7 @@ func Scenarios() ([]Scenario, error) {
 					Reference: v1alpha1.ObjectReference{
 						APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "AdmissionCheck", Name: "policy-check", UID: "check-uid",
 					},
-					ControllerName: "queueflight.dev/synthetic-policy",
+					ControllerName: "jobdoctor.dev/synthetic-policy",
 					Conditions:     []v1alpha1.Condition{{Type: "Active", Status: "True", Reason: "Ready", LastTransitionTime: fixtureTime}},
 				}}
 				snapshot.Resolution.AdmissionChecksState = v1alpha1.ResolutionFound

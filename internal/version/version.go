@@ -1,4 +1,4 @@
-// Package version contains QueueFlight build metadata.
+// Package version contains Job Doctor build metadata.
 package version
 
 import (
@@ -17,7 +17,7 @@ var (
 	Dirty = "unknown"
 )
 
-// Info is the complete, structured metadata for a QueueFlight binary.
+// Info is the complete, structured metadata for a Job Doctor binary.
 //
 // Dirty is a string because local development builds may not know whether the
 // source tree was dirty. Release tooling can inject "true" or "false".
@@ -31,7 +31,7 @@ type Info struct {
 	TargetArch string `json:"targetArch"`
 }
 
-// Current returns metadata for the running QueueFlight binary.
+// Current returns metadata for the running Job Doctor binary.
 func Current() Info {
 	return Info{
 		Version:    Version,
@@ -52,7 +52,7 @@ func String() string {
 // String returns complete version metadata in a compact, deterministic form.
 func (info Info) String() string {
 	return fmt.Sprintf(
-		"queueflight %s (commit=%s, buildDate=%s, dirty=%s, goVersion=%s, target=%s/%s)",
+		"job-doctor %s (commit=%s, buildDate=%s, dirty=%s, goVersion=%s, target=%s/%s)",
 		info.Version,
 		info.Commit,
 		info.BuildDate,

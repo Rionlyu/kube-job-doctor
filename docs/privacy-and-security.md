@@ -1,13 +1,13 @@
 # Privacy and security
 
-QueueFlight is read-only by implementation and product scope. Runtime cluster
+Job Doctor is read-only by implementation and product scope. Runtime cluster
 traffic goes only to the Kubernetes API selected by the user's kubeconfig. The
 binary contains no mutation methods, server, telemetry, analytics, crash
 reporting, update check, or other phone-home behavior.
 
 ## Exact collection allowlist
 
-QueueFlight copies only the following fields into its own snapshot types.
+Job Doctor copies only the following fields into its own snapshot types.
 
 ### Job
 
@@ -80,7 +80,7 @@ JSON nulls. Image references, container waiting messages, and kubeconfig context
 names are represented by deterministic 16-hex-character SHA-256 markers, not
 their raw values.
 
-Controller-provided free text is a separate trust boundary. QueueFlight
+Controller-provided free text is a separate trust boundary. Job Doctor
 automatically hashes messages containing recognizable Secret/ConfigMap terms,
 private-image shapes, API endpoints, IP/DNS endpoints, or common credential
 labels and formats. This targeted filter cannot soundly prove that arbitrary
@@ -91,14 +91,14 @@ Use full Event redaction and manual review for a shareable incident artifact.
 
 Kubernetes Event messages are human-readable, user-controlled text. Controllers
 can include workload names, storage details, image errors, policy messages, or
-other operationally sensitive values. QueueFlight applies the targeted filter
+other operationally sensitive values. Job Doctor applies the targeted filter
 above, then preserves remaining messages by default because scheduler
 classification depends on them.
 
 For a shareable snapshot, prefer:
 
 ```sh
-queueflight snapshot job/train-42 -n research \
+job-doctor snapshot job/train-42 -n research \
   --redact-event-messages \
   -o incident.json
 ```
@@ -133,7 +133,7 @@ Secrets, ConfigMaps, Nodes, mutation verbs, impersonation, bind, or escalation.
 
 Report suggestions are fixed read-only `kubectl get`, `describe`, Event, and
 verb-correct `auth can-i get|list` templates. Object values are shell-quoted and
-option-like names occur after `--`. QueueFlight never executes a suggested
+option-like names occur after `--`. Job Doctor never executes a suggested
 command.
 
 `kubectl describe pod` can expose data outside the snapshot allowlist when the

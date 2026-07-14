@@ -5,7 +5,7 @@ A suspended Job has a Workload whose referenced LocalQueue does not exist.
 ## Reproduce
 
 ```sh
-queueflight explain --snapshot testdata/scenarios/localqueue-missing/snapshot.json
+job-doctor explain --snapshot testdata/scenarios/localqueue-missing/snapshot.json
 ```
 
 ## Expected diagnosis
@@ -18,4 +18,4 @@ queueflight explain --snapshot testdata/scenarios/localqueue-missing/snapshot.js
 
 The snapshot's allowlisted conditions, relationships, Pod status, and Events are the only evidence used to derive this result.
 
-This fixture is synthetic, was created from QueueFlight-owned sanitized types, and is not a production incident. It contains no customer or production-cluster data.
+This fixture is synthetic, was created from project-owned sanitized types, and is not a production incident. It contains no customer or production-cluster data.

@@ -1,6 +1,6 @@
 # Evidence and confidence
 
-Every QueueFlight finding names one of five confidence classes and links to one
+Every Job Doctor finding names one of five confidence classes and links to one
 or more evidence records. Confidence describes derivation, not severity or the
 probability that an outcome will persist.
 
@@ -46,10 +46,10 @@ Example:
 ```
 
 This can yield `InsufficientResources` with the resource name as an attribute.
-It cannot yield a fragmentation claim or a scheduler simulation. QueueFlight
+It cannot yield a fragmentation claim or a scheduler simulation. Job Doctor
 parses it only when Pod and Event identities indicate the built-in scheduler.
 If identity is missing/custom or wording does not match an inspected allowlist,
-QueueFlight keeps observed evidence and uses `PodUnschedulable` or `Unknown`
+Job Doctor keeps observed evidence and uses `PodUnschedulable` or `Unknown`
 rather than inventing a subcategory.
 
 Redacting Event messages removes the text required for some subcategories.
@@ -61,7 +61,7 @@ The statement combines multiple observed facts without claiming an upstream
 field says it directly.
 
 Example: a Job UID label query and verified owner-reference fallback both find
-no matching Workload, so QueueFlight can conservatively report that no verified
+no matching Workload, so Job Doctor can conservatively report that no verified
 Workload was observed. It cannot predict whether a controller will create one.
 
 Inference is used sparingly and always includes a limitation when time or

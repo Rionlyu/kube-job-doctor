@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/messageparse"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/messageparse"
 )
 
 func (e *engine) assessPodScheduling() {
@@ -76,10 +76,10 @@ func (e *engine) assessPodScheduling() {
 			v1alpha1.SeverityWarning,
 			v1alpha1.ConfidenceObserved,
 			"The Job is unsuspended, but no Pods were created.",
-			"QueueFlight found no UID-verified Pods owned by the Job.",
+			"Job Doctor found no UID-verified Pods owned by the Job.",
 			[]string{id},
 			objectCommands(e.snapshot.Job.Reference),
-			[]string{"QueueFlight does not use an arbitrary age threshold to decide whether controller handoff is late."},
+			[]string{"Job Doctor does not use an arbitrary age threshold to decide whether controller handoff is late."},
 		)
 		return
 	}
@@ -142,7 +142,7 @@ func (e *engine) assessPodScheduling() {
 					explanation += " The newest FailedScheduling Event is preserved, but its message is not safely classified."
 				}
 			} else {
-				explanation += " The newest FailedScheduling Event is preserved, but QueueFlight does not parse scheduler messages without matching built-in scheduler identities."
+				explanation += " The newest FailedScheduling Event is preserved, but Job Doctor does not parse scheduler messages without matching built-in scheduler identities."
 			}
 		}
 		e.addFinding(
@@ -292,7 +292,7 @@ func schedulingLimitations(reason v1alpha1.ReasonCode) []string {
 	}
 	return []string{
 		"This subcategory is parsed from a version-sensitive scheduler Event message.",
-		"QueueFlight does not collect Nodes, simulate kube-scheduler, or claim resource fragmentation.",
+		"Job Doctor does not collect Nodes, simulate kube-scheduler, or claim resource fragmentation.",
 	}
 }
 
@@ -551,7 +551,7 @@ func (e *engine) assessTerminal() {
 				v1alpha1.SeverityWarning,
 				v1alpha1.ConfidenceUnknown,
 				"The Job terminal result is contradictory.",
-				"Both Job Complete=True and Failed=True were collected; QueueFlight will not choose one.",
+				"Both Job Complete=True and Failed=True were collected; Job Doctor will not choose one.",
 				ids,
 				objectCommands(e.snapshot.Job.Reference),
 				nil,

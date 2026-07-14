@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/collect"
-	"github.com/Rionlyu/queueflight/internal/kubeconfig"
-	"github.com/Rionlyu/queueflight/internal/lineage"
-	"github.com/Rionlyu/queueflight/internal/safecommand"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
-	versionpkg "github.com/Rionlyu/queueflight/internal/version"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/collect"
+	"github.com/Rionlyu/kube-job-doctor/internal/kubeconfig"
+	"github.com/Rionlyu/kube-job-doctor/internal/lineage"
+	"github.com/Rionlyu/kube-job-doctor/internal/safecommand"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
+	versionpkg "github.com/Rionlyu/kube-job-doctor/internal/version"
 )
 
 func TestOfflineExplainDoesNotInitializeLiveAccess(t *testing.T) {
@@ -63,8 +63,8 @@ func TestNonLiveCommandsNeverInitializeLiveAccess(t *testing.T) {
 	}{
 		{name: "root help", args: []string{"--help"}, want: "Available Commands:"},
 		{name: "help command", args: []string{"help", "explain"}, want: "Produce an evidence-backed"},
-		{name: "version", args: []string{"version"}, want: "queueflight "},
-		{name: "completion", args: []string{"completion", "bash"}, want: "__start_queueflight"},
+		{name: "version", args: []string{"version"}, want: "job-doctor "},
+		{name: "completion", args: []string{"completion", "bash"}, want: "__start_job-doctor"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			code, stdout, stderr := runForTest(t, context.Background(), test.args, deps)
@@ -85,7 +85,7 @@ func TestOfflineFailuresDoNotInitializeLiveAccess(t *testing.T) {
 	sealed := validSnapshot(t)
 	validPath := writeSnapshotFixture(t, sealed)
 	corruptPath := filepath.Join(t.TempDir(), "corrupt.json")
-	if err := os.WriteFile(corruptPath, []byte(`{"apiVersion":"queueflight.dev/v1alpha1"}`), 0o600); err != nil {
+	if err := os.WriteFile(corruptPath, []byte(`{"apiVersion":"jobdoctor.dev/v1alpha1"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	deps := dependencies{newLive: panicLiveFactory(t)}
@@ -144,8 +144,8 @@ func TestUsageErrorsOccurBeforeLiveInitialization(t *testing.T) {
 			if stdout != "" {
 				t.Fatalf("stdout = %q, want empty", stdout)
 			}
-			if !strings.HasPrefix(stderr, "queueflight: ") {
-				t.Fatalf("stderr = %q, want one QueueFlight error", stderr)
+			if !strings.HasPrefix(stderr, "job-doctor: ") {
+				t.Fatalf("stderr = %q, want one Job Doctor error", stderr)
 			}
 		})
 	}

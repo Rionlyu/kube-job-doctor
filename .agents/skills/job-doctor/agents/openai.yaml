@@ -1,0 +1,4 @@
+interface:
+  display_name: "Job Doctor"
+  short_description: "Diagnose stuck Kueue Jobs safely"
+  default_prompt: "Use $job-doctor to diagnose why this Kubernetes Job or Kueue Workload has not started."

@@ -1,9 +1,9 @@
 # Illustrative only. Change the namespace and create bindings for an explicitly
-# chosen identity. QueueFlight does not create or apply RBAC.
+# chosen identity. Job Doctor does not create or apply RBAC.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: queueflight-read-only
+  name: job-doctor-read-only
   namespace: default
 rules:
   - apiGroups: ["batch"]
@@ -19,7 +19,7 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: queueflight-read-only-cluster
+  name: job-doctor-read-only-cluster
 rules:
   - apiGroups: ["kueue.x-k8s.io"]
     resources: ["clusterqueues", "resourceflavors", "admissionchecks"]

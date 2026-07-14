@@ -20,7 +20,7 @@ Never attach or commit:
 - real customer, user, cluster, tenant, project, or incident identifiers.
 
 Event, condition, and admission-check messages can contain user-controlled or
-controller-provided sensitive text. QueueFlight hashes recognizable high-risk
+controller-provided sensitive text. Job Doctor hashes recognizable high-risk
 patterns automatically. `--redact-event-messages` force-redacts Events, not
 typed condition or admission-check messages. Inspect all remaining text.
 
@@ -35,14 +35,14 @@ with synthetic field names is safer than an uncertain snapshot.
 3. Collect with Event messages redacted:
 
    ```sh
-   queueflight snapshot job/train-42 -n research \
+   job-doctor snapshot job/train-42 -n research \
      --redact-event-messages \
      -o incident.json
    ```
 
 4. Read the complete JSON manually. Search for organization names, URLs,
    registry names, paths, IP addresses, usernames, policy text, and identifiers.
-5. Prefer rebuilding the case with QueueFlight-owned fixture constructors over
+5. Prefer rebuilding the case with the project's fixture constructors over
    editing a production-derived file.
 6. State the exact expected outcome, stage, reason, confidence, and evidence.
 
@@ -98,7 +98,7 @@ broad parser fixture only because it makes a desired diagnosis pass.
 
 ## Diagnosis-gap issues
 
-Use the diagnosis-gap issue template. Include QueueFlight, Kubernetes, and Kueue
+Use the diagnosis-gap issue template. Include Job Doctor, Kubernetes, and Kueue
 versions; expected and actual diagnosis; and a sanitized snapshot only when you
 have reviewed it. Confirm explicitly that no Secrets are attached. Never attach
 a kubeconfig or raw Secret manifest.

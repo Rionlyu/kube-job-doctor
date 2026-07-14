@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
 )
 
 func TestMandatoryScenarios(t *testing.T) {

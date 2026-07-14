@@ -1,5 +1,5 @@
 {
-  "apiVersion": "queueflight.dev/v1alpha1",
+  "apiVersion": "jobdoctor.dev/v1alpha1",
   "kind": "WorkloadSnapshot",
   "schemaVersion": "v1alpha1",
   "toolVersion": "v0.1.0-fixture",
@@ -15,7 +15,7 @@
   "kubernetesServerVersion": "v1.36.1",
   "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
   "digestAlgorithm": "sha256",
-  "digest": "59970b182f8ca41d87731fac40a6bec673c4c84ca83ccfc6aea0a189e6672f8a",
+  "digest": "76062032ec1db8d2c72454392921dd6f790b07287658eeab616048a69001f7c1",
   "resolution": {
     "jobOwnerState": "found",
     "workloadState": "found",

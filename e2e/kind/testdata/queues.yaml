@@ -6,18 +6,18 @@ metadata:
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: ResourceFlavor
 metadata:
-  name: queueflight-default
+  name: job-doctor-default
 ---
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: ClusterQueue
 metadata:
-  name: queueflight-healthy
+  name: job-doctor-healthy
 spec:
   namespaceSelector: {}
   resourceGroups:
   - coveredResources: ["cpu"]
     flavors:
-    - name: queueflight-default
+    - name: job-doctor-default
       resources:
       - name: cpu
         nominalQuota: 500m
@@ -25,13 +25,13 @@ spec:
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: ClusterQueue
 metadata:
-  name: queueflight-quota
+  name: job-doctor-quota
 spec:
   namespaceSelector: {}
   resourceGroups:
   - coveredResources: ["cpu"]
     flavors:
-    - name: queueflight-default
+    - name: job-doctor-default
       resources:
       - name: cpu
         nominalQuota: 100m
@@ -39,15 +39,15 @@ spec:
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: ClusterQueue
 metadata:
-  name: queueflight-unschedulable
+  name: job-doctor-unschedulable
 spec:
   namespaceSelector: {}
   resourceGroups:
-  - coveredResources: ["queueflight.dev/impossible"]
+  - coveredResources: ["jobdoctor.dev/impossible"]
     flavors:
-    - name: queueflight-default
+    - name: job-doctor-default
       resources:
-      - name: queueflight.dev/impossible
+      - name: jobdoctor.dev/impossible
         nominalQuota: "1"
 ---
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -56,7 +56,7 @@ metadata:
   name: healthy
   namespace: __NAMESPACE__
 spec:
-  clusterQueue: queueflight-healthy
+  clusterQueue: job-doctor-healthy
 ---
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: LocalQueue
@@ -64,7 +64,7 @@ metadata:
   name: quota
   namespace: __NAMESPACE__
 spec:
-  clusterQueue: queueflight-quota
+  clusterQueue: job-doctor-quota
 ---
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: LocalQueue
@@ -72,4 +72,4 @@ metadata:
   name: unschedulable
   namespace: __NAMESPACE__
 spec:
-  clusterQueue: queueflight-unschedulable
+  clusterQueue: job-doctor-unschedulable

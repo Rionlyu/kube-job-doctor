@@ -1,17 +1,17 @@
-# Troubleshooting QueueFlight
+# Troubleshooting Job Doctor
 
-This guide covers QueueFlight operational errors. A workload outcome such as
+This guide covers Job Doctor operational errors. A workload outcome such as
 `blocked`, `waiting`, or `failed` is not a CLI error; it exits `0` because a
 diagnosis was produced.
 
 ## Start with version and help
 
 ```sh
-queueflight version --output json
-queueflight explain --help
+job-doctor version --output json
+job-doctor explain --help
 ```
 
-Include the QueueFlight version, Kubernetes server version, Kueue version,
+Include the Job Doctor version, Kubernetes server version, Kueue version,
 subject, namespace, exact command, and stderr when reporting a problem. Remove
 context names, paths, and other local details first.
 
@@ -28,8 +28,8 @@ context names, paths, and other local details first.
 Use exactly one supported subject:
 
 ```sh
-queueflight explain job/train-42 -n research
-queueflight explain workload/train-42-workload -n research
+job-doctor explain job/train-42 -n research
+job-doctor explain workload/train-42-workload -n research
 ```
 
 Bare names, Pods, custom resources, and API-qualified resource strings outside
@@ -45,13 +45,13 @@ kubectl get workload.kueue.x-k8s.io -n research -- train-42-workload
 
 ## Authorization failures
 
-QueueFlight includes a safe, verb-correct `kubectl auth can-i get|list ...` hint
+Job Doctor includes a safe, verb-correct `kubectl auth can-i get|list ...` hint
 when it can derive one. Run the hint as the same identity and context. Compare
 your permissions to [`deploy/rbac/read-only.yaml`](../deploy/rbac/read-only.yaml).
 
 Commonly required namespaced resources are Jobs, Workloads, LocalQueues, Pods,
 and Events. Cluster-scoped resources are ClusterQueues, ResourceFlavors, and
-AdmissionChecks. QueueFlight does not need Secrets, ConfigMaps, Nodes, watch, or
+AdmissionChecks. Job Doctor does not need Secrets, ConfigMaps, Nodes, watch, or
 mutation verbs.
 
 Do not “fix” an authorization error by granting `cluster-admin`. Ask the cluster
@@ -59,7 +59,7 @@ owner for the smallest appropriate Role/ClusterRole and bindings.
 
 ## Kueue API unavailable
 
-QueueFlight v0.1 requires Kueue's production v1beta2 resources. Check:
+Job Doctor v0.1 requires Kueue's production v1beta2 resources. Check:
 
 ```sh
 kubectl api-resources --api-group=kueue.x-k8s.io
@@ -67,7 +67,7 @@ kubectl get --raw /apis/kueue.x-k8s.io/v1beta2
 ```
 
 An absent API, an older Kueue API, discovery authorization failure, and a
-connection failure are different operational errors. QueueFlight does not fall
+connection failure are different operational errors. Job Doctor does not fall
 back to v1beta1 or unstructured objects.
 
 ## Timeouts and cancellation
@@ -76,11 +76,11 @@ The default per-request timeout is 30 seconds. Set a duration explicitly for
 slow API servers:
 
 ```sh
-queueflight explain job/train-42 -n research --request-timeout 90s
+job-doctor explain job/train-42 -n research --request-timeout 90s
 ```
 
 `0` disables the per-request timeout, but interrupt signals still cancel the
-command. A larger timeout does not turn QueueFlight into a watcher; collection
+command. A larger timeout does not turn Job Doctor into a watcher; collection
 remains one bounded current-state pass.
 
 ## Snapshot rejected
@@ -105,7 +105,7 @@ not authenticity.
 This is expected:
 
 ```text
-queueflight explain --snapshot incident.json -n research
+job-doctor explain --snapshot incident.json -n research
 ```
 
 Namespace, kubeconfig, context, request timeout, Event redaction, and
@@ -115,7 +115,7 @@ a Kubernetes client.
 
 ## Existing snapshot output
 
-`queueflight snapshot` refuses to replace an existing path. Choose a new path or
+`job-doctor snapshot` refuses to replace an existing path. Choose a new path or
 pass `--force` deliberately. Snapshot files are written mode `0600`; a platform
 may apply additional filesystem policy.
 
@@ -124,7 +124,7 @@ may apply additional filesystem policy.
 Read its evidence and limitations. Likely causes include a future upstream
 reason, missing condition, unrecognized Event wording, unsupported Workload
 owner, or inconclusive collection state. Collecting Secrets, Pod logs, or Nodes
-is not an acceptable fallback for QueueFlight v0.1.
+is not an acceptable fallback for Job Doctor v0.1.
 
 Use only the report's read-only suggested commands or the documented read-only
 kubectl checks. Do not mutate the cluster automatically based on an unknown

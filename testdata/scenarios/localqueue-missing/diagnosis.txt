@@ -1,8 +1,8 @@
-QUEUEFLIGHT
+JOB DOCTOR
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:b945c50b4924c1b2b4964eeb1a7e1be514db19f3a8031e195f1e5d7715d1218d
+  Snapshot digest:  sha256:97d56d61c3b10302aebf2531dbfac32a28d7cbfc1758c356d7f2c7c469e504f7
 
 SUBJECT
   Kind:       Job
@@ -29,7 +29,7 @@ PRIMARY DIAGNOSIS
   Finding:      f003
   Reason:       LocalQueueNotFound
   Summary:      The referenced LocalQueue does not exist.
-  Explanation:  QueueFlight performed an exact namespaced LocalQueue read.
+  Explanation:  Job Doctor performed an exact namespaced LocalQueue read.
   Confidence:   observed
   Evidence:     e003
 
@@ -76,5 +76,5 @@ SAFE NEXT COMMANDS
   $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
 
 LIMITATIONS
-  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
-  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+  - Job Doctor describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - Job Doctor v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.

@@ -17,7 +17,7 @@ type Subject struct {
 	Name       string
 }
 
-// ParseSubject parses exactly the QueueFlight v0.1 subject aliases.
+// ParseSubject parses exactly the Job Doctor v0.1 subject aliases.
 func ParseSubject(value string) (Subject, error) {
 	resource, name, ok := strings.Cut(value, "/")
 	if !ok || resource == "" || name == "" || strings.Contains(name, "/") {
@@ -42,7 +42,7 @@ func ParseSubject(value string) (Subject, error) {
 	}
 }
 
-// String returns the canonical QueueFlight subject form.
+// String returns the canonical Job Doctor subject form.
 func (s Subject) String() string {
 	return s.Resource + "/" + s.Name
 }

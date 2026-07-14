@@ -14,7 +14,7 @@ import (
 
 const defaultRequestTimeout = "30s"
 
-// Flags contains the only live-client configuration flags QueueFlight exposes.
+// Flags contains the only live-client configuration flags Job Doctor exposes.
 type Flags struct {
 	Kubeconfig     string
 	Context        string

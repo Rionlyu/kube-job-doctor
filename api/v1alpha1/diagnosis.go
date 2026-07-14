@@ -39,7 +39,7 @@ type Compatibility struct {
 	SnapshotVersion         string `json:"snapshotVersion,omitempty"`
 }
 
-// Diagnosis is QueueFlight's stable machine-readable report.
+// Diagnosis is Job Doctor's stable machine-readable report.
 type Diagnosis struct {
 	APIVersion        string            `json:"apiVersion"`
 	Kind              string            `json:"kind"`

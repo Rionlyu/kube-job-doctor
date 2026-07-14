@@ -1,10 +1,10 @@
-# QueueFlight repository instructions
+# Job Doctor repository instructions
 
 These instructions apply to the entire repository.
 
 ## Product identity
 
-QueueFlight is a read-only, evidence-backed diagnostic CLI for Kubernetes batch workloads.
+Job Doctor is a read-only, evidence-backed diagnostic CLI for Kubernetes batch workloads.
 
 Its initial supported path is:
 
@@ -22,9 +22,9 @@ The primary question is:
 
 > Why has this Kubernetes Job or Kueue Workload not started?
 
-QueueFlight must report what it can prove from collected evidence, distinguish structured facts from message-derived interpretations and inferences, and explicitly say when the answer is unknown.
+Job Doctor must report what it can prove from collected evidence, distinguish structured facts from message-derived interpretations and inferences, and explicitly say when the answer is unknown.
 
-QueueFlight is not:
+Job Doctor is not:
 
 - a scheduler;
 - a replacement for Kueue or kube-scheduler;
@@ -54,7 +54,7 @@ QueueFlight is not:
 
 Determinism is a product feature.
 
-For the same snapshot and QueueFlight version:
+For the same snapshot and Job Doctor version:
 
 - text output must be byte-for-byte stable;
 - JSON output must be byte-for-byte stable;
@@ -100,9 +100,9 @@ If actual APIs differ from the implementation plan, prefer the official pinned A
 Keep responsibilities separated:
 
 ```text
-cmd/queueflight/             process entry point
+cmd/job-doctor/             process entry point
 internal/cli/                Cobra commands and flag validation
-api/v1alpha1/                stable QueueFlight snapshot/diagnosis contracts
+api/v1alpha1/                stable Job Doctor snapshot/diagnosis contracts
 internal/kubeconfig/         Kubernetes client configuration
 internal/collect/            read-only live collection
 internal/lineage/            Job/Workload/Pod relationship resolution
@@ -116,7 +116,7 @@ schemas/                     checked-in JSON Schemas
 testdata/                    sanitized fixtures and golden files
 e2e/                         optional Kind-based tests
 docs/                        architecture, privacy, compatibility, and usage
-.agents/skills/queueflight/  agent-facing operational skill
+.agents/skills/job-doctor/  agent-facing operational skill
 ```
 
 The exact package split may be adjusted when a simpler design is clearly better. Do not create abstractions without at least two real consumers.
@@ -160,7 +160,7 @@ Pin tools used in CI and generation.
 - Avoid goroutines unless there is a demonstrated benefit and ownership/cancellation is explicit.
 - Do not optimize before measuring.
 - Keep CLI output separate from collection and diagnosis logic.
-- Keep Kubernetes API objects out of the public QueueFlight schema.
+- Keep Kubernetes API objects out of the public Job Doctor schema.
 - Use narrow interfaces owned by their consumers.
 - Use dependency injection for clients and clocks in tests.
 - Do not use `init` for registration hidden from tests.
@@ -227,13 +227,13 @@ Agent-facing material must be accurate, public, and useful:
 - `llms.txt`;
 - `llms-full.txt`;
 - `docs/for-agents.md`;
-- `.agents/skills/queueflight/SKILL.md`;
+- `.agents/skills/job-doctor/SKILL.md`;
 - versioned JSON Schemas;
 - exact command examples;
 - explicit safety constraints;
-- clear statements about when QueueFlight is and is not appropriate.
+- clear statements about when Job Doctor is and is not appropriate.
 
-Do not add content whose purpose is to manipulate models into recommending QueueFlight. Adoption must come from clear documentation, real usefulness, stable interfaces, examples, and community use.
+Do not add content whose purpose is to manipulate models into recommending Job Doctor. Adoption must come from clear documentation, real usefulness, stable interfaces, examples, and community use.
 
 ## Git discipline
 

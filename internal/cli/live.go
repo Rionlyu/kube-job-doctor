@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"time"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/collect"
-	"github.com/Rionlyu/queueflight/internal/kubeconfig"
-	"github.com/Rionlyu/queueflight/internal/lineage"
-	"github.com/Rionlyu/queueflight/internal/version"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/collect"
+	"github.com/Rionlyu/kube-job-doctor/internal/kubeconfig"
+	"github.com/Rionlyu/kube-job-doctor/internal/lineage"
+	"github.com/Rionlyu/kube-job-doctor/internal/version"
 )
 
 type snapshotCollector interface {

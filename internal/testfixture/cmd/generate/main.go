@@ -1,4 +1,4 @@
-// Command generate rewrites QueueFlight's synthetic snapshots and goldens.
+// Command generate rewrites Job Doctor's synthetic snapshots and goldens.
 package main
 
 import (
@@ -9,11 +9,11 @@ import (
 	"os"
 	"path/filepath"
 
-	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
-	"github.com/Rionlyu/queueflight/internal/diagnose"
-	"github.com/Rionlyu/queueflight/internal/report"
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
-	"github.com/Rionlyu/queueflight/internal/testfixture"
+	v1alpha1 "github.com/Rionlyu/kube-job-doctor/api/v1alpha1"
+	"github.com/Rionlyu/kube-job-doctor/internal/diagnose"
+	"github.com/Rionlyu/kube-job-doctor/internal/report"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
+	"github.com/Rionlyu/kube-job-doctor/internal/testfixture"
 )
 
 func main() {
@@ -63,7 +63,7 @@ func generate(root string, write bool) error {
 			return fmt.Errorf("render %s text: %w", scenario.Name, err)
 		}
 		readme := fmt.Sprintf(
-			"# %s\n\n%s\n\n## Reproduce\n\n```sh\nqueueflight explain --snapshot testdata/scenarios/%s/snapshot.json\n```\n\n## Expected diagnosis\n\n- Provenance: `%s`\n- Outcome: `%s`\n- Stage: `%s`\n- Primary reason: `%s`\n- Confidence: `%s`\n\nThe snapshot's allowlisted conditions, relationships, Pod status, and Events are the only evidence used to derive this result.\n\nThis fixture is synthetic, was created from QueueFlight-owned sanitized types, and is not a production incident. It contains no customer or production-cluster data.\n",
+			"# %s\n\n%s\n\n## Reproduce\n\n```sh\njob-doctor explain --snapshot testdata/scenarios/%s/snapshot.json\n```\n\n## Expected diagnosis\n\n- Provenance: `%s`\n- Outcome: `%s`\n- Stage: `%s`\n- Primary reason: `%s`\n- Confidence: `%s`\n\nThe snapshot's allowlisted conditions, relationships, Pod status, and Events are the only evidence used to derive this result.\n\nThis fixture is synthetic, was created from project-owned sanitized types, and is not a production incident. It contains no customer or production-cluster data.\n",
 			scenario.Name,
 			scenario.Summary,
 			scenario.Name,

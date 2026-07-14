@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	snapshotio "github.com/Rionlyu/queueflight/internal/snapshot"
+	snapshotio "github.com/Rionlyu/kube-job-doctor/internal/snapshot"
 	kubevalidation "k8s.io/apimachinery/pkg/util/validation"
 )
 

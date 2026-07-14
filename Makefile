@@ -1,8 +1,8 @@
 .PHONY: fmt fmt-check vet test test-race test-golden test-schema test-e2e lint vulncheck llms-check build build-kubectl-plugin benchmark generate verify
 
 GO ?= go
-BINARY ?= bin/queueflight
-KUBECTL_PLUGIN_BINARY ?= bin/kubectl-queueflight
+BINARY ?= bin/job-doctor
+KUBECTL_PLUGIN_BINARY ?= bin/kubectl-job-doctor
 STATICCHECK_VERSION ?= v0.7.0
 GOVULNCHECK_VERSION ?= v1.6.0
 
@@ -43,11 +43,11 @@ llms-check:
 
 build:
 	@mkdir -p "$$(dirname $(BINARY))"
-	$(GO) build -trimpath -o $(BINARY) ./cmd/queueflight
+	$(GO) build -trimpath -o $(BINARY) ./cmd/job-doctor
 
 build-kubectl-plugin:
 	@mkdir -p "$$(dirname $(KUBECTL_PLUGIN_BINARY))"
-	$(GO) build -trimpath -o $(KUBECTL_PLUGIN_BINARY) ./cmd/queueflight
+	$(GO) build -trimpath -o $(KUBECTL_PLUGIN_BINARY) ./cmd/job-doctor
 benchmark:
 	$(GO) test -run '^$$' -bench . -benchtime=1x \
 		./internal/diagnose ./internal/messageparse ./internal/report ./internal/snapshot

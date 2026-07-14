@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Rionlyu/queueflight/internal/kubeconfig"
+	"github.com/Rionlyu/kube-job-doctor/internal/kubeconfig"
 	"github.com/spf13/cobra"
 )
 
