@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check vet test test-race test-golden test-schema test-e2e lint vulncheck build build-kubectl-plugin benchmark generate verify
+.PHONY: fmt fmt-check vet test test-race test-golden test-schema test-e2e lint vulncheck llms-check build build-kubectl-plugin benchmark generate verify
 
 GO ?= go
 BINARY ?= bin/queueflight
@@ -38,6 +38,9 @@ lint:
 vulncheck:
 	$(GO) run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
+llms-check:
+	./hack/generate-llms-full.sh --check
+
 build:
 	@mkdir -p "$$(dirname $(BINARY))"
 	$(GO) build -trimpath -o $(BINARY) ./cmd/queueflight
@@ -52,5 +55,6 @@ benchmark:
 generate:
 	$(GO) generate ./...
 	$(GO) run ./internal/testfixture/cmd/generate --root . --write
+	./hack/generate-llms-full.sh --write
 
-verify: fmt-check vet test test-race test-golden test-schema lint vulncheck build build-kubectl-plugin
+verify: fmt-check vet test test-race test-golden test-schema lint vulncheck llms-check build build-kubectl-plugin

@@ -1,0 +1,72 @@
+name: Bug report
+description: Report reproducible incorrect QueueFlight behavior
+title: "bug: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve QueueFlight. Never attach kubeconfigs, credentials, tokens, raw Secret manifests, or unreviewed production objects. Review snapshots and upstream messages before sharing them.
+  - type: input
+    id: queueflight-version
+    attributes:
+      label: QueueFlight version
+      description: Paste the output of `queueflight version`.
+      placeholder: queueflight v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: kubernetes-version
+    attributes:
+      label: Kubernetes version
+      placeholder: v1.36.1
+    validations:
+      required: true
+  - type: input
+    id: kueue-version
+    attributes:
+      label: Kueue version
+      placeholder: v0.18.3
+    validations:
+      required: true
+  - type: dropdown
+    id: input-mode
+    attributes:
+      label: Input mode
+      options:
+        - Live cluster
+        - Offline snapshot
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include the sanitized command shape and the smallest safe sequence that reproduces the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include sanitized stdout or stderr when useful.
+    validations:
+      required: true
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional safe context
+      description: Attach a sanitized QueueFlight snapshot only when it is necessary and safe. Do not attach raw Kubernetes objects.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I confirm that this report contains no Secrets, kubeconfigs, credentials, tokens, or other unreviewed sensitive data.
+          required: true

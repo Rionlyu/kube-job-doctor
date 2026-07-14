@@ -446,7 +446,7 @@ func convertObjects(out *v1alpha1.WorkloadSnapshot, collected objects, redactEve
 		out.Job = &job
 	}
 	if collected.workload != nil {
-		workload := sanitizeWorkload(collected.workload)
+		workload := sanitizeWorkload(collected.workload, collected.job)
 		out.Workload = &workload
 	}
 	if collected.localQueue != nil {
@@ -464,7 +464,7 @@ func convertObjects(out *v1alpha1.WorkloadSnapshot, collected objects, redactEve
 		out.AdmissionChecks = append(out.AdmissionChecks, sanitizeAdmissionCheck(check))
 	}
 	for i := range collected.pods {
-		out.Pods = append(out.Pods, sanitizePod(&collected.pods[i]))
+		out.Pods = append(out.Pods, sanitizePod(&collected.pods[i], collected.job))
 	}
 	for i := range collected.events {
 		out.Events = append(out.Events, sanitizeEvent(&collected.events[i], redactEvents))

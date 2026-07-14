@@ -1,0 +1,41 @@
+name: Feature request
+description: Propose a bounded improvement to QueueFlight
+title: "feature: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        QueueFlight is intentionally read-only and evidence-first. Please describe the diagnostic problem, not sensitive production data. Do not attach kubeconfigs, credentials, tokens, or raw Secret manifests.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Diagnostic problem
+      description: What evidence-backed troubleshooting task is not supported today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-outcome
+    attributes:
+      label: Desired outcome
+      description: Describe the public behavior or contract, including confidence semantics when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Available structured evidence
+      description: Which allowlist-safe API fields could support this behavior without guessing or scheduler simulation?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Product boundaries
+      options:
+        - label: This request does not require QueueFlight to mutate a cluster.
+          required: true
+        - label: This request contains no Secrets, kubeconfigs, credentials, tokens, or unreviewed sensitive data.
+          required: true

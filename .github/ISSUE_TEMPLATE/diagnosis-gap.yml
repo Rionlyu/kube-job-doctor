@@ -1,0 +1,62 @@
+name: Diagnosis gap
+description: Report evidence that QueueFlight classified incorrectly or returned Unknown
+title: "diagnosis: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form when QueueFlight missed or misclassified a diagnosis. Never attach kubeconfigs or raw Secret manifests. A sanitized QueueFlight snapshot is optional and should be shared only after review.
+  - type: input
+    id: queueflight-version
+    attributes:
+      label: QueueFlight version
+      description: Paste the output of `queueflight version`.
+      placeholder: queueflight v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: kubernetes-version
+    attributes:
+      label: Kubernetes version
+      placeholder: v1.36.1
+    validations:
+      required: true
+  - type: input
+    id: kueue-version
+    attributes:
+      label: Kueue version
+      placeholder: v0.18.3
+    validations:
+      required: true
+  - type: textarea
+    id: expected-diagnosis
+    attributes:
+      label: Expected diagnosis
+      description: State the expected outcome, stage, reason, and confidence when known.
+    validations:
+      required: true
+  - type: textarea
+    id: actual-diagnosis
+    attributes:
+      label: Actual diagnosis
+      description: Paste the sanitized QueueFlight report or the relevant finding and evidence IDs.
+    validations:
+      required: true
+  - type: textarea
+    id: snapshot
+    attributes:
+      label: Sanitized snapshot (optional)
+      description: Attach a digest-verified QueueFlight snapshot only when safe. Review all condition, admission-check, and Event messages first; do not attach raw Kubernetes objects.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Explain why the expected classification is supported without disclosing sensitive cluster data.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I confirm that no Secrets, kubeconfigs, credentials, tokens, or raw Secret manifests are attached.
+          required: true

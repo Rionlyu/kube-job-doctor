@@ -35,14 +35,14 @@ func sanitizeJob(job *batchv1.Job) v1alpha1.Job {
 	}
 }
 
-func sanitizeWorkload(workload *kueuev1beta2.Workload) v1alpha1.Workload {
+func sanitizeWorkload(workload *kueuev1beta2.Workload, job *batchv1.Job) v1alpha1.Workload {
 	out := v1alpha1.Workload{
 		Reference:       objectReference(kueueGroupVersion, "Workload", workload.ObjectMeta),
 		CreationTime:    formatTime(workload.CreationTimestamp.Time),
 		Generation:      workload.Generation,
 		QueueName:       string(workload.Spec.QueueName),
 		Active:          copyPointer(workload.Spec.Active),
-		Owners:          sanitizeOwners(workload.OwnerReferences),
+		Owners:          sanitizeVerifiedJobOwner(workload.OwnerReferences, job),
 		PodSets:         make([]v1alpha1.PodSetSummary, 0, len(workload.Spec.PodSets)),
 		Conditions:      sanitizeMetaConditions(workload.Status.Conditions),
 		Assignments:     []v1alpha1.PodSetAssignment{},
@@ -193,11 +193,11 @@ func sanitizeAdmissionCheck(check *kueuev1beta2.AdmissionCheck) v1alpha1.Admissi
 	}
 }
 
-func sanitizePod(pod *corev1.Pod) v1alpha1.Pod {
+func sanitizePod(pod *corev1.Pod, job *batchv1.Job) v1alpha1.Pod {
 	out := v1alpha1.Pod{
 		Reference:         objectReference("v1", "Pod", pod.ObjectMeta),
 		CreationTime:      formatTime(pod.CreationTimestamp.Time),
-		Owners:            sanitizeOwners(pod.OwnerReferences),
+		Owners:            sanitizeVerifiedJobOwner(pod.OwnerReferences, job),
 		Phase:             string(pod.Status.Phase),
 		HasNominatedNode:  pod.Status.NominatedNodeName != "",
 		ContainerStatuses: []v1alpha1.ContainerStatus{},
@@ -239,6 +239,23 @@ func sanitizePod(pod *corev1.Pod) v1alpha1.Pod {
 			sanitized.TerminatedExitCode = &exitCode
 		}
 		out.ContainerStatuses = append(out.ContainerStatuses, sanitized)
+	}
+	return out
+}
+
+func sanitizeVerifiedJobOwner(owners []metav1.OwnerReference, job *batchv1.Job) []v1alpha1.OwnerReference {
+	out := []v1alpha1.OwnerReference{}
+	if job == nil {
+		return out
+	}
+	for _, owner := range owners {
+		if owner.Controller == nil || !*owner.Controller ||
+			owner.APIVersion != "batch/v1" || owner.Kind != "Job" ||
+			owner.Name != job.Name || owner.UID != job.UID {
+			continue
+		}
+		out = append(out, sanitizeOwners([]metav1.OwnerReference{owner})...)
+		break
 	}
 	return out
 }

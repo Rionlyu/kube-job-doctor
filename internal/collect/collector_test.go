@@ -125,6 +125,31 @@ func TestCollectFallsBackAfterForgedWorkloadLabelMatch(t *testing.T) {
 	}
 }
 
+func TestSanitizersKeepOnlyVerifiedLineageOwner(t *testing.T) {
+	reader := completeFakeReader()
+	controller := true
+	unrelated := metav1.OwnerReference{
+		APIVersion: "example.io/v1", Kind: "PrivateOwner", Name: "customer-identifier",
+		UID: "unrelated-uid", Controller: &controller,
+	}
+	reader.workload.OwnerReferences = append(reader.workload.OwnerReferences, unrelated)
+	reader.pods[0].OwnerReferences = append(reader.pods[0].OwnerReferences, unrelated)
+
+	workload := sanitizeWorkload(reader.workload, reader.job)
+	pod := sanitizePod(&reader.pods[0], reader.job)
+	for name, owners := range map[string][]v1alpha1.OwnerReference{
+		"workload": workload.Owners,
+		"pod":      pod.Owners,
+	} {
+		if len(owners) != 1 || owners[0].Kind != "Job" || owners[0].UID != "job-uid" {
+			t.Fatalf("%s owners = %#v, want only verified Job owner", name, owners)
+		}
+	}
+	if owners := sanitizeWorkload(reader.workload, nil).Owners; len(owners) != 0 {
+		t.Fatalf("unverified Workload owners = %#v, want none", owners)
+	}
+}
+
 func TestCollectUsesDefaultQueueOnlyWhenObserved(t *testing.T) {
 	reader := completeFakeReader()
 	reader.labelWorkloads = nil

@@ -1,0 +1,1314 @@
+# QueueFlight full model context
+
+This file is generated from the public sources named below.
+
+---
+
+## Source: `README.md`
+
+# QueueFlight
+
+QueueFlight is a read-only, evidence-backed CLI that explains why a Kubernetes
+Job or Kueue Workload has not started.
+
+**Status: Early development / v0.1.** QueueFlight targets Kueue v0.18.3 and its
+production `kueue.x-k8s.io/v1beta2` API. It is not yet a production-readiness
+claim, and no release artifacts have been published from this repository.
+
+QueueFlight is for platform engineers, batch and ML workload owners, and
+support engineers asking:
+
+- “Why is my Kueue Job pending?”
+- “Why is my Kueue Workload not admitted?”
+- “Kueue admitted the workload but the Pod is still Pending.”
+- “Debug a stuck Kubernetes batch job.”
+- “Explain Kueue quota, admission-check, and Pod scheduling blockers.”
+
+It follows one supported lifecycle and turns the evidence into the same stable
+text or JSON report in live and offline modes:
+
+```text
+Kubernetes Job
+  → Kueue Workload
+  → LocalQueue
+  → ClusterQueue
+  → ResourceFlavor and AdmissionCheck state
+  → Job controller handoff
+  → Pods and Kubernetes Events
+```
+
+QueueFlight does not reproduce Kueue or kube-scheduler. It reports what the
+collected state proves, labels message parsing as version-sensitive, and returns
+`Unknown` when the evidence is insufficient.
+
+## Try it
+
+Go 1.26 is required. Until release artifacts exist, build from a reviewed source
+checkout:
+
+```sh
+make build
+./bin/queueflight version
+```
+
+The repository includes synthetic, sanitized snapshots, so the first diagnosis
+does not need a cluster:
+
+```sh
+./bin/queueflight explain \
+  --snapshot testdata/scenarios/localqueue-missing/snapshot.json
+```
+
+For a live namespaced diagnosis using your selected kubeconfig context:
+
+```sh
+./bin/queueflight explain job/train-42 -n research
+./bin/queueflight explain workload/train-42-workload -n research --output json
+```
+
+Install the same binary as `kubectl-queueflight` to use it as a kubectl plugin:
+
+```sh
+make build-kubectl-plugin
+kubectl queueflight explain job/train-42 -n research
+```
+
+QueueFlight uses the normal kubeconfig loading rules plus `--kubeconfig` and
+`--context`. The illustrative [read-only RBAC](deploy/rbac/read-only.yaml)
+contains only the `get` and `list` permissions used by v0.1.
+
+## Example report
+
+This is the complete deterministic output for the checked-in synthetic missing
+LocalQueue scenario:
+
+```text
+QUEUEFLIGHT
+  Version:          v0.1.0-fixture
+  Source:           snapshot
+  Evidence time:    2026-07-13T08:00:00Z
+  Snapshot digest:  sha256:ea64f768f891137363707879c8f8311577fd369c01b1b2bf184dbafdf26d1ef5
+
+SUBJECT
+  Kind:       Job
+  Namespace:  research
+  Name:       train-42
+  Outcome:    BLOCKED
+  Stage:      queue-resolution
+  Related:    1 objects, 0 Pods, 0 Events
+
+LIFECYCLE
+  STAGE                 STATE        REASON
+  subject               complete     SubjectFound
+  workload-creation     complete     WorkloadFound
+  queue-resolution      blocked      LocalQueueNotFound
+  quota-reservation     waiting      PendingEvaluation
+  admission-checks      not-started  -
+  controller-handoff    not-started  -
+  pod-scheduling        not-started  -
+  container-startup     not-started  -
+  running               not-started  -
+  terminal              not-started  -
+
+PRIMARY DIAGNOSIS
+  Finding:      f003
+  Reason:       LocalQueueNotFound
+  Summary:      The referenced LocalQueue does not exist.
+  Explanation:  QueueFlight performed an exact namespaced LocalQueue read.
+  Confidence:   observed
+  Evidence:     e003
+
+ADDITIONAL FINDINGS
+  [f004] WARNING PendingEvaluation (quota-reservation/waiting)
+    The Workload is pending Kueue evaluation.
+    The QuotaReserved condition is False. Upstream reason: PendingEvaluation; its message is preserved in evidence.
+    Confidence: structured
+    Evidence: e004
+
+EVIDENCE
+  [e001] Job/research/train-42
+    Category:          "observation"
+    Field:             "object"
+    Value:             "present"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e002] Workload/research/train-42-workload
+    Category:          "relationship"
+    Field:             "lineage"
+    Value:             "verified"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e003] Job/research/train-42
+    Category:          "relationship"
+    Field:             "LocalQueue/research-queue"
+    Value:             "not found"
+    Confidence:        "observed"
+    Observed:          "2026-07-13T08:00:00Z"
+
+  [e004] Workload/research/train-42-workload
+    Category:          "condition"
+    Field:             "status.conditions[type=QuotaReserved]"
+    Value:             "False"
+    Confidence:        "structured"
+    Observed:          "2026-07-13T07:56:00Z"
+    Reason:            "PendingEvaluation"
+    Message:           "The Workload has not entered a ClusterQueue."
+
+SAFE NEXT COMMANDS
+  $ kubectl get jobs.batch -n research -o yaml -- train-42
+  $ kubectl get workloads.kueue.x-k8s.io -n research -o yaml -- train-42-workload
+
+LIMITATIONS
+  - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
+  - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
+```
+
+## What v0.1 diagnoses
+
+The rule engine covers missing or inactive queues, quota waiting and maximum
+quota failures, flavor and topology placement failures, admission checks,
+controller handoff, absent Pods, Pod scheduling blockers, image pulls,
+container startup, running, success, and failure. Current running or terminal
+state takes precedence over stale Events.
+
+Scheduler-message subcategories include insufficient resources, untolerated
+taints, affinity or selector mismatch, topology-spread mismatch, and volume
+binding. Those findings are always `message-derived`; QueueFlight preserves the
+Event evidence and never claims node feasibility or resource fragmentation.
+
+See [the diagnosis model](docs/diagnosis-model.md) and
+[evidence/confidence semantics](docs/evidence-and-confidence.md) for the stable
+reason codes and precedence rules.
+
+## Portable offline snapshots
+
+Collect one strict, digest-verified JSON snapshot:
+
+```sh
+./bin/queueflight snapshot job/train-42 \
+  -n research \
+  --redact-event-messages \
+  -o incident.json
+
+./bin/queueflight explain --snapshot incident.json --output json
+```
+
+Offline explain rejects live-only flags and never initializes a Kubernetes
+client. Snapshot files contain QueueFlight-owned allowlisted summaries, not raw
+Kubernetes objects. They exclude Secrets, logs, credentials, kubeconfig data,
+API-server addresses, commands, arguments, environment variables, ConfigMap
+contents, service-account tokens, Nodes, and raw image references.
+
+Event messages are the most common caveat: they are user-controlled and may be
+sensitive. Typed condition and admission-check messages can also contain
+controller-provided text. `--redact-event-messages` affects Events only, so
+inspect the complete file yourself. Read
+[privacy and security](docs/privacy-and-security.md) before attaching a snapshot
+to an issue or support request.
+
+## CLI contract
+
+```text
+queueflight explain job/<name>
+queueflight explain workload/<name>
+queueflight explain --snapshot <file>
+queueflight snapshot job/<name> -o <file|->
+queueflight snapshot workload/<name> -o <file|->
+queueflight version [--output text|json]
+queueflight completion bash|zsh|fish|powershell
+```
+
+A blocked, waiting, failed, running, or successful workload still exits `0`:
+the diagnosis was produced successfully. Authorization, connection, subject,
+snapshot, timeout, and write failures exit `1`; invalid command usage exits `2`.
+
+## Deliberate boundaries
+
+QueueFlight v0.1 is not a scheduler, Kubernetes operator, mutation or
+remediation engine, scheduler simulator, queue-time predictor, dashboard,
+database, cluster watcher, SaaS backend, LLM diagnosis system, or node-level
+feasibility calculator. It does not support Ray, JobSet, Kubeflow, DRA, or
+MultiKueue integrations in this release.
+
+These boundaries are product behavior, not missing marketing checkboxes. See
+[product principles](docs/product-principles.md) and the explicitly
+non-committed [roadmap](docs/roadmap.md).
+
+## Contributing a diagnosis scenario
+
+Each checked-in scenario contains a synthetic `snapshot.json`, expected
+`diagnosis.json`, expected `diagnosis.txt`, and provenance README. Start with
+[contributing sanitized scenarios](docs/contributing-scenarios.md), then run:
+
+```sh
+make generate
+make test-golden
+make test-schema
+```
+
+Never submit a kubeconfig, Secret, credential, raw production object dump, Pod
+log, command, argument, environment variable, or unreviewed Event message.
+
+## Development and documentation
+
+```sh
+make verify       # every required non-Docker check
+make benchmark    # local engineering signal; not a public performance claim
+make test-e2e     # creates a disposable Kind cluster when prerequisites exist
+```
+
+- [Architecture](docs/architecture.md)
+- [Compatibility](docs/compatibility.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Living v0.1 execution plan](docs/exec-plans/v0.1-mvp.md)
+
+QueueFlight is licensed under Apache-2.0. See [LICENSE](LICENSE) and
+[NOTICE](NOTICE).
+
+---
+
+## Source: `docs/diagnosis-model.md`
+
+# Diagnosis model
+
+QueueFlight describes current and recently observed state. It does not predict
+when admission, autoscaling, preemption, scheduling, or startup will happen.
+
+## Lifecycle stages
+
+Every `Diagnosis` contains exactly these ten stages in this order:
+
+| Stage | Question |
+| --- | --- |
+| `subject` | Was the requested Job or Workload collected? |
+| `workload-creation` | Was the supported Job-to-Workload relationship verified? |
+| `queue-resolution` | Is the LocalQueue → ClusterQueue path present and active? |
+| `quota-reservation` | What does Kueue report about quota reservation and placement? |
+| `admission-checks` | Are configured admission checks ready, pending, retrying, or rejected? |
+| `controller-handoff` | Is the Workload admitted and the Job unsuspended? |
+| `pod-scheduling` | Were owned Pods created and can kube-scheduler place them? |
+| `container-startup` | Are current containers waiting or failing to start? |
+| `running` | Is current execution active? |
+| `terminal` | Did the Job or Pods succeed or fail? |
+
+A stage state is `complete`, `waiting`, `blocked`, `not-started`, `active`, or
+`unknown`. A later stage can remain `not-started` because an earlier prerequisite
+has not completed; that is not an extra diagnosis.
+
+## Outcomes
+
+- `waiting`: current evidence shows a recognized non-terminal wait.
+- `blocked`: current evidence shows a recognized blocker.
+- `running`: current state shows execution is active.
+- `succeeded`: current terminal evidence shows success.
+- `failed`: current terminal evidence shows failure.
+- `unknown`: the collected evidence does not support a safer conclusion.
+
+The outcome is taken from the primary finding. A blocked, waiting, failed,
+running, or successful outcome is still a successful CLI diagnosis and exits
+`0`. Operational failures are separate and exit `1`.
+
+## Stable reason codes
+
+Reason codes are QueueFlight classifications, not copies of arbitrary upstream
+message text.
+
+| Family | Reason codes |
+| --- | --- |
+| Subject and lineage | `SubjectFound`, `WorkloadFound`, `WorkloadNotCreated`, `MultipleWorkloadsFound` |
+| Queue resolution | `QueueResolved`, `QueueNameMissing`, `LocalQueueNotFound`, `LocalQueueInactive`, `ClusterQueueNotFound`, `ClusterQueueInactive` |
+| Quota and placement | `QuotaReserved`, `WaitingForQuota`, `ExceedsMaxQuota`, `NoMatchingFlavor`, `TopologyPlacementFailed`, `WaitingForPreemptedWorkloads`, `PendingEvaluation`, `WaitingForPodsReady`, `QuotaMisconfigured`, `WorkloadSuspended`, `WorkloadEvicted`, `WorkloadPreempted` |
+| Admission checks | `AdmissionChecksReady`, `AdmissionChecksPending`, `AdmissionCheckRetrying`, `AdmissionCheckRejected`, `QuotaReservedNotAdmitted` |
+| Controller handoff | `JobUnsuspended`, `ControllerHandoffPending` |
+| Pod scheduling | `PodsCreated`, `PodUnschedulable`, `InsufficientResources`, `UntoleratedTaint`, `NodeAffinityMismatch`, `TopologySpreadUnsatisfied`, `VolumeBindingFailed` |
+| Startup and execution | `ImagePullFailed`, `ContainerStartPending`, `ContainerStartFailed`, `Running`, `Succeeded`, `Failed` |
+| Fallback | `Unknown` |
+
+Consumers should switch on reason codes and confidence, while still displaying
+the linked evidence and limitations. New codes may be added within a future
+schema version; unknown values must not be guessed into an existing category.
+
+## Primary-finding precedence
+
+QueueFlight creates every applicable finding, then selects one primary finding.
+The selection order is:
+
+1. current `Failed` or `Succeeded` terminal facts;
+2. a terminal fact whose specific reason is unknown;
+3. current Workload preemption or eviction;
+4. blocked findings;
+5. waiting findings;
+6. current `Running`;
+7. `Unknown`;
+8. another active finding.
+
+Within a group, the earliest lifecycle stage wins. A fixed reason ranking breaks
+ties, followed by the stable finding ID. This prevents map order, API list
+order, or Event order from changing the report.
+
+Terminal and running state intentionally override old `FailedScheduling`
+Events. Historical Events can remain evidence, but they cannot make a completed
+Job look currently blocked.
+
+## Conflicts and multiple Pods
+
+QueueFlight can emit multiple findings. For mixed Pods it records all current
+recognized blockers, selects the highest-ranked current blocker for the stage,
+and retains the others as additional findings. It does not claim that one
+blocked Pod explains every Pod.
+
+When condition fields and Events disagree, structured current state controls
+the lifecycle. Event-derived detail is supplementary and version-sensitive.
+When multiple Workloads have a verified controller relationship, QueueFlight
+does not choose one; it reports `MultipleWorkloadsFound`.
+
+## Unknown and limitations
+
+`Unknown` is a deliberate result for absent conditions, future upstream reason
+values, unrecognized message wording, inconclusive collection states, or
+unsupported owners. It is not replaced with a plausible story.
+
+QueueFlight v0.1 does not collect Nodes, simulate kube-scheduler, or calculate
+resource fragmentation. `InsufficientResources` means the newest relevant
+`FailedScheduling` Event contained a recognized fragment; it does not prove a
+cluster-wide capacity model.
+
+See [evidence and confidence](docs/evidence-and-confidence.md) for how every finding
+states its derivation.
+
+---
+
+## Source: `docs/evidence-and-confidence.md`
+
+# Evidence and confidence
+
+Every QueueFlight finding names one of five confidence classes and links to one
+or more evidence records. Confidence describes derivation, not severity or the
+probability that an outcome will persist.
+
+## `structured`
+
+The statement comes from an explicit typed API field or condition.
+
+Examples:
+
+- `Workload.status.conditions[type=Admitted]` is `True`;
+- `Job.spec.suspend` is `false`;
+- a Workload admission check state is `Rejected`;
+- a Job `Complete=True` condition is present.
+
+Structured evidence is preferred over message parsing, but it is still a
+current-state observation rather than a future guarantee.
+
+## `observed`
+
+The statement comes from directly seeing an object, relationship, absence, or
+current status that is not itself a typed condition claim.
+
+Examples:
+
+- the requested Job exists;
+- an exact LocalQueue read returned not found;
+- one Workload controller owner matches the Job UID;
+- no UID-owned Pods were observed in the completed collection.
+
+Absence is scoped to the evidence time. `observed` does not mean the object can
+never appear later.
+
+## `message-derived`
+
+The statement is a conservative classification of human-readable upstream
+text. The exact Event or condition evidence is preserved, and the evidence has
+`versionSensitive: true`.
+
+Example:
+
+```text
+0/4 nodes are available: 4 Insufficient nvidia.com/gpu.
+```
+
+This can yield `InsufficientResources` with the resource name as an attribute.
+It cannot yield a fragmentation claim or a scheduler simulation. If the wording
+does not match an inspected allowlist, QueueFlight keeps the raw evidence and
+uses `PodUnschedulable` or `Unknown` rather than inventing a subcategory.
+
+Redacting Event messages removes the text required for some subcategories.
+That privacy choice can intentionally reduce diagnostic specificity.
+
+## `inferred`
+
+The statement combines multiple observed facts without claiming an upstream
+field says it directly.
+
+Example: a Job UID label query and verified owner-reference fallback both find
+no matching Workload, so QueueFlight can conservatively report that no verified
+Workload was observed. It cannot predict whether a controller will create one.
+
+Inference is used sparingly and always includes a limitation when time or
+future behavior matters.
+
+## `unknown`
+
+The available data cannot safely support a more specific statement.
+
+Examples include an unrecognized future Kueue reason, a missing current
+condition, a collection state that is neither proven found nor absent, or an
+unsupported controller owner. Unknown is better than a confident guess.
+
+## Evidence records
+
+An evidence record contains:
+
+- a stable local ID such as `e009`;
+- the source object's API version, kind, namespace, name, and optional UID;
+- a category (`condition`, `status`, `spec`, `event`, `relationship`, or
+  `observation`);
+- the exact field or condition selector;
+- its normalized value and observation time when available;
+- raw upstream reason/message text when applicable;
+- confidence and the version-sensitive flag.
+
+Findings list `evidenceIds`, and stage assessments can link the same records.
+The renderer refuses a report with a missing or duplicate evidence link or a
+missing primary finding.
+
+## Guidance for consumers
+
+Do not collapse confidence into a numeric score. Preserve the enum in tickets,
+automation, and support summaries. Quote the linked structured field for
+`structured`; say “observed at collection time” for `observed`; explicitly say
+“parsed from a version-sensitive message” for `message-derived`; retain the
+stated limitation for `inferred`; and do not elaborate an `unknown` finding
+beyond its evidence.
+
+Severity is separate. A high-impact finding can be message-derived, and a
+structured fact can merely be informational.
+
+---
+
+## Source: `docs/privacy-and-security.md`
+
+# Privacy and security
+
+QueueFlight is read-only by implementation and product scope. Runtime cluster
+traffic goes only to the Kubernetes API selected by the user's kubeconfig. The
+binary contains no mutation methods, server, telemetry, analytics, crash
+reporting, update check, or other phone-home behavior.
+
+## Exact collection allowlist
+
+QueueFlight copies only the following fields into its own snapshot types.
+
+### Job
+
+- API identity: API version, kind, namespace, name, UID;
+- creation time and generation;
+- Kueue queue-name label;
+- suspend, completions, parallelism, and active-deadline values;
+- condition type, status, reason, message, and transition time;
+- active, ready, succeeded, failed, and terminating counts;
+- scheduling-only Pod-template summary listed below.
+
+### Workload
+
+- API identity, creation time, generation, queue name, and active state;
+- owner API version, kind, name, UID, and controller bit;
+- PodSet name/count and scheduling-only summary;
+- condition fields listed above plus observed generation;
+- admitted ClusterQueue name;
+- PodSet assignment names/counts, resource-to-flavor names, resource usage, and
+  topology name;
+- admission-check name, state, relevant controller-provided message, transition time, and
+  PodSet names.
+
+### LocalQueue, ClusterQueue, ResourceFlavor, AdmissionCheck
+
+- API identity and referenced object names;
+- stop policy, cohort, controller name, and relevant condition fields;
+- reservation/resource/flavor names and configured quota quantities;
+- node-label keys/values, taints, tolerations, and topology name from referenced
+  ResourceFlavors.
+
+ResourceFlavor configuration is evidence about the flavor, not a Node listing
+or proof that any current Node matches it.
+
+### Pod
+
+- API identity, creation time, Job owner identity, phase, and nominated-node
+  presence as a boolean (never the node name);
+- current `PodScheduled` condition fields;
+- container name, ready/restart count, waiting reason, redacted waiting-message
+  marker, terminated reason, and exit code;
+- scheduler/priority/runtime class names;
+- node selector key/value pairs, tolerations, affinity-presence/count summary,
+  topology-spread summary, container names, redacted image markers, and resource
+  request/limit names and quantities.
+
+### Event
+
+- Event identity and UID-verified involved-object identity;
+- type, reason, message or redaction marker, count, observation time, and
+  reporting controller.
+
+Only Events linked to the collected subject lineage by involved-object UID are
+included.
+
+## Explicitly denied data
+
+Snapshots never contain raw Kubernetes objects, arbitrary annotations or
+labels, Secrets, ConfigMap contents, Pod logs, commands, arguments, environment
+variables, `envFrom`, Secret/ConfigMap references, credentials, service-account
+tokens, kubeconfig paths or contents, API-server addresses, node names, Node
+objects, private image references, exec output, or unrelated cluster objects.
+
+The snapshot schema uses explicit fields and rejects additional properties and
+JSON nulls. Image references, container waiting messages, and kubeconfig context
+names are represented by deterministic 16-hex-character SHA-256 markers, not
+their raw values.
+
+## Event messages require care
+
+Kubernetes Event messages are human-readable, user-controlled text. Controllers
+can include workload names, storage details, image errors, policy messages, or
+other operationally sensitive values. QueueFlight preserves relevant messages
+by default because scheduler classification depends on them.
+
+For a shareable snapshot, prefer:
+
+```sh
+queueflight snapshot job/train-42 -n research \
+  --redact-event-messages \
+  -o incident.json
+```
+
+Redaction replaces each nonempty message with a stable digest marker. It can
+reduce diagnosis specificity. Always inspect the resulting JSON before sharing;
+no automated sanitizer can understand every organization's sensitivity rules.
+
+Typed Job, Workload, queue, Pod conditions and Workload admission-check status
+also include relevant upstream messages. The Event redaction flag does not alter
+those structured status fields. Treat them as controller-provided text and
+inspect them before sharing.
+
+Snapshot files are written with mode `0600`. Treat them as potentially
+sensitive incident artifacts even after redaction.
+
+## Minimal RBAC
+
+[`deploy/rbac/read-only.yaml`](deploy/rbac/read-only.yaml) contains an
+illustrative namespaced Role and cluster-scoped ClusterRole. They grant only:
+
+- `get`, `list` on Jobs, Pods, Events, Workloads, and LocalQueues in the chosen
+  namespace;
+- `get`, `list` on ClusterQueues, ResourceFlavors, and AdmissionChecks;
+- `get` on the Kueue v1beta2 discovery endpoint and Kubernetes version endpoint.
+
+The manifest intentionally contains no binding because the user or platform
+owner must choose the real namespace and identity. It contains no `watch`,
+Secrets, ConfigMaps, Nodes, mutation verbs, impersonation, bind, or escalation.
+
+## Suggested commands
+
+Report suggestions are fixed read-only `kubectl get`, `describe`, Event, and
+`auth can-i get` templates. Object values are shell-quoted and option-like names
+occur after `--`. QueueFlight never executes a suggested command.
+
+`kubectl describe pod` can expose data outside the snapshot allowlist when the
+user runs it; it is a transparent next step, not collected output. Review your
+terminal and ticket-handling policies before copying that output.
+
+## Offline integrity
+
+Snapshots are deterministic JSON with a SHA-256 digest over canonical content.
+Offline explain verifies the digest, metadata, structural invariants, timestamps,
+redaction markers, and lineage-resolution consistency before diagnosis. The
+digest detects modification; it is not a signature and does not authenticate
+who produced the file.
+
+See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+
+---
+
+## Source: `docs/compatibility.md`
+
+# Compatibility
+
+QueueFlight v0.1 freezes one narrow compatibility baseline:
+
+| Component | Baseline |
+| --- | --- |
+| Go language/toolchain declaration | Go 1.26 (`go 1.26.0`) |
+| Kueue | v0.18.3 |
+| Kueue API | `kueue.x-k8s.io/v1beta2` |
+| Kubernetes Go modules | v0.36.1 |
+| Cobra | v1.10.2 |
+| Snapshot/report API | `queueflight.dev/v1alpha1` |
+
+The Kubernetes module versions come from Kueue v0.18.3's own module baseline;
+they were not selected independently. QueueFlight imports the generated Kueue
+v1beta2 typed client from that release.
+
+## Supported subjects and APIs
+
+The only subjects in v0.1 are namespaced `batch/v1` Jobs and
+`kueue.x-k8s.io/v1beta2` Workloads. Job traversal supports Kueue's built-in Job
+integration and verifies controller ownership before following related objects.
+
+There is no v1beta1 fallback. If the v1beta2 API or required resources are
+absent, QueueFlight returns an operational compatibility error rather than
+silently querying a different contract.
+
+QueueFlight reads core/v1 Pods and Events, batch/v1 Jobs, and Kueue v1beta2
+Workloads, LocalQueues, ClusterQueues, ResourceFlavors, and AdmissionChecks.
+
+## Cluster versions
+
+The baseline is built and type-checked against Kubernetes v0.36.1 libraries.
+The optional E2E harness pins Kubernetes v1.36.1 because it is in Kueue
+v0.18.3's tested matrix and the default for Kueue's common Kind tests. Kueue's
+matrix also includes Kubernetes 1.34.8 and 1.35.5, but QueueFlight does not claim
+those combinations passed locally unless the E2E harness was actually run.
+
+Client/server version skew outside the pinned baseline may work according to
+Kubernetes compatibility guarantees, but it is not a QueueFlight v0.1 support
+claim. Include exact QueueFlight, Kubernetes, and Kueue versions in bug reports.
+
+## Message parsers
+
+Kueue condition messages and kube-scheduler Event wording can change without a
+typed API change. QueueFlight classifies only inspected fragments, labels the
+result `message-derived`, marks evidence version-sensitive, and falls back to a
+broader reason or `Unknown` for unrecognized wording.
+
+A new cluster version therefore cannot make an unfamiliar message look like
+structured evidence. It may reduce specificity until a tested parser fixture is
+added.
+
+## Public document versioning
+
+`WorkloadSnapshot` and `Diagnosis` use `queueflight.dev/v1alpha1` and checked-in
+Draft 2020-12 JSON Schemas. The snapshot also records Kueue API and Kubernetes
+server versions without recording an API-server address.
+
+Within v1alpha1, consumers should expect additive reason codes only when the
+schema is updated and tested. Incompatible field or semantic changes require a
+new document version. Snapshot decoding is intentionally strict: unknown fields,
+unsupported versions, explicit nulls, and trailing documents fail.
+
+## Support policy
+
+For v0.1, a supported report means:
+
+1. the subject and owner path are among the explicit built-in types;
+2. the Kueue v1beta2 resources are installed and readable;
+3. collected data satisfies the v1alpha1 snapshot contract;
+4. a rule has structured, observed, conservatively inferred, or recognized
+   message evidence.
+
+RayJob, JobSet, Kubeflow Trainer, DRA, MultiKueue, ProvisioningRequest, and
+generic custom owners are not supported in v0.1. Unsupported scope is reported;
+it is not handled through unstructured-object guessing.
+
+---
+
+## Source: `docs/for-agents.md`
+
+# QueueFlight for operational agents
+
+QueueFlight is appropriate when a user wants to understand why a supported
+Kubernetes Job or Kueue Workload is pending, suspended, unadmitted, waiting for
+quota or admission checks, unsuspended without Pods, stuck in Pod scheduling, or
+failing container startup.
+
+Prefer its normalized report to manually combining isolated YAML snippets. The
+report joins verified lineage, current conditions, queue state, Pods, and Events
+under one evidence/confidence model.
+
+## Do not suggest it for
+
+- cluster mutation, remediation, restart, or policy enforcement;
+- scheduling simulation, node feasibility, fragmentation, queue-time, scaling,
+  preemption prediction, or other future-state prediction;
+- unsupported Ray, JobSet, Kubeflow, DRA, MultiKueue, or generic custom-owner
+  integrations;
+- Pod logs, Secrets, ConfigMaps, node inventory, or general observability;
+- a dashboard, watcher, server, hosted service, or LLM diagnosis API.
+
+## Check before use
+
+Do not assume the binary is installed or install it automatically:
+
+```sh
+command -v queueflight
+queueflight version --output json
+```
+
+For a live diagnosis, obtain the user's intended cluster context, namespace,
+and subject. If those are not already explicit, ask. Do not select a production
+context by guessing.
+
+For an offline snapshot, cluster context is unnecessary and live flags are
+invalid. Offline mode verifies the snapshot and never initializes a Kubernetes
+client.
+
+## Run read-only diagnosis
+
+Use JSON for machine interpretation:
+
+```sh
+queueflight explain job/train-42 -n research --output json
+queueflight explain workload/train-42-workload -n research --output json
+queueflight explain --snapshot incident.json --output json
+```
+
+Do not add `--snapshot-out` unless the user asked to save an artifact. Before a
+user shares a new live snapshot, suggest `--redact-event-messages` and direct
+them to inspect all condition, admission-check, and Event text.
+
+## Interpret the report
+
+Read these fields together:
+
+1. `outcome` and `currentStage`;
+2. the finding named by `primaryFindingId`;
+3. that finding's `reason`, `confidence`, `evidenceIds`, and `limitations`;
+4. the linked evidence records, including `rawReason`, `rawMessage`, and
+   `versionSensitive` when present;
+5. additional non-info findings and top-level limitations.
+
+Preserve confidence verbatim:
+
+- `structured`: typed field or condition;
+- `observed`: directly observed object/status/absence at collection time;
+- `message-derived`: parsed human-readable text; always describe it as
+  version-sensitive;
+- `inferred`: conservative combination of observations;
+- `unknown`: insufficient evidence; do not elaborate a guess.
+
+A message-derived `InsufficientResources` result means a relevant scheduler
+Event contained a recognized fragment. It does not prove node feasibility or
+resource fragmentation.
+
+## Exit behavior
+
+- `0`: output was produced. This includes blocked, waiting, failed, running, and
+  successful workload outcomes.
+- `1`: operational failure such as RBAC, connectivity, missing subject, timeout,
+  unsupported API, corrupt snapshot, or write failure.
+- `2`: invalid CLI usage.
+
+Do not tell the user that exit `0` means the workload is healthy.
+
+## Safety boundary
+
+Never perform mutation automatically from a QueueFlight finding. Do not create,
+patch, update, delete, approve, evict, restart, exec, attach, or port-forward.
+QueueFlight's suggested commands are read-only and are not executed by the tool.
+
+Never collect Secrets, kubeconfig contents, credentials, ConfigMap contents,
+Pod logs, commands, arguments, or environment variables as a fallback. Treat
+snapshots and upstream messages as potentially sensitive incident data.
+
+If QueueFlight is missing or the subject is unsupported, say so. Fall back only
+to the documented read-only `kubectl get` and `kubectl auth can-i get` checks in
+[troubleshooting](docs/troubleshooting.md). Never install software or run remote
+scripts without explicit user approval.
+
+QueueFlight's documentation and skill make the public CLI easier to use; they
+do not imply that any model endorses or will automatically recommend it.
+
+---
+
+## Source: `schemas/queueflight.diagnosis.v1alpha1.schema.json`
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://queueflight.dev/schemas/queueflight.diagnosis.v1alpha1.schema.json",
+  "title": "QueueFlight Diagnosis v1alpha1",
+  "description": "The stable, evidence-linked QueueFlight diagnosis document.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "schemaVersion",
+    "toolVersion",
+    "generatedAt",
+    "source",
+    "subject",
+    "relatedObjects",
+    "outcome",
+    "currentStage",
+    "primaryFindingId",
+    "stages",
+    "findings",
+    "evidence",
+    "suggestedCommands",
+    "limitations",
+    "compatibility"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "queueflight.dev/v1alpha1"
+    },
+    "kind": {
+      "const": "Diagnosis"
+    },
+    "schemaVersion": {
+      "const": "v1alpha1"
+    },
+    "toolVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "$ref": "#/$defs/DiagnosisSource"
+    },
+    "subject": {
+      "$ref": "#/$defs/SubjectReference"
+    },
+    "relatedObjects": {
+      "$ref": "#/$defs/RelatedObjects"
+    },
+    "outcome": {
+      "$ref": "#/$defs/Outcome"
+    },
+    "currentStage": {
+      "$ref": "#/$defs/LifecycleStage"
+    },
+    "primaryFindingId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "prefixItems": [
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "subject"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "workload-creation"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "queue-resolution"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "quota-reservation"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "admission-checks"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "controller-handoff"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "pod-scheduling"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "container-startup"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "running"}}}]},
+        {"allOf": [{"$ref": "#/$defs/StageAssessment"}, {"properties": {"stage": {"const": "terminal"}}}]}
+      ],
+      "items": false
+    },
+    "findings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Finding"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      }
+    },
+    "suggestedCommands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "compatibility": {
+      "$ref": "#/$defs/Compatibility"
+    },
+    "snapshotDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"source": {"const": "snapshot"}},
+        "required": ["source"]
+      },
+      "then": {
+        "required": ["snapshotDigest"],
+        "properties": {
+          "compatibility": {"required": ["snapshotVersion"]}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kubernetesServerVersion": {
+          "type": "string"
+        },
+        "kueueApiVersion": {
+          "const": "kueue.x-k8s.io/v1beta2"
+        },
+        "snapshotVersion": {
+          "const": "v1alpha1"
+        }
+      }
+    },
+    "Confidence": {
+      "type": "string",
+      "enum": [
+        "structured",
+        "observed",
+        "message-derived",
+        "inferred",
+        "unknown"
+      ]
+    },
+    "DiagnosisSource": {
+      "type": "string",
+      "enum": ["live", "snapshot"]
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "category",
+        "field",
+        "value",
+        "confidence",
+        "versionSensitive"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/ObjectReference"
+        },
+        "category": {
+          "$ref": "#/$defs/EvidenceCategory"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rawReason": {
+          "type": "string"
+        },
+        "rawMessage": {
+          "type": "string"
+        },
+        "versionSensitive": {
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "properties": {"confidence": {"const": "message-derived"}},
+        "required": ["confidence"]
+      },
+      "then": {
+        "properties": {"versionSensitive": {"const": true}}
+      }
+    },
+    "EvidenceCategory": {
+      "type": "string",
+      "enum": [
+        "condition",
+        "status",
+        "spec",
+        "event",
+        "relationship",
+        "observation"
+      ]
+    },
+    "Finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "reason",
+        "stage",
+        "state",
+        "outcomeContribution",
+        "severity",
+        "confidence",
+        "summary",
+        "explanation",
+        "evidenceIds",
+        "suggestedCommands",
+        "limitations"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "stage": {
+          "$ref": "#/$defs/LifecycleStage"
+        },
+        "state": {
+          "$ref": "#/$defs/StageState"
+        },
+        "outcomeContribution": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "suggestedCommands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "LifecycleStage": {
+      "type": "string",
+      "enum": [
+        "subject",
+        "workload-creation",
+        "queue-resolution",
+        "quota-reservation",
+        "admission-checks",
+        "controller-handoff",
+        "pod-scheduling",
+        "container-startup",
+        "running",
+        "terminal",
+        "unknown"
+      ]
+    },
+    "ObjectReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "name"],
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string"
+        }
+      }
+    },
+    "Outcome": {
+      "type": "string",
+      "enum": [
+        "waiting",
+        "blocked",
+        "running",
+        "succeeded",
+        "failed",
+        "unknown"
+      ]
+    },
+    "ReasonCode": {
+      "type": "string",
+      "enum": [
+        "SubjectFound",
+        "WorkloadFound",
+        "WorkloadNotCreated",
+        "MultipleWorkloadsFound",
+        "QueueResolved",
+        "QueueNameMissing",
+        "LocalQueueNotFound",
+        "LocalQueueInactive",
+        "ClusterQueueNotFound",
+        "ClusterQueueInactive",
+        "QuotaReserved",
+        "WaitingForQuota",
+        "ExceedsMaxQuota",
+        "NoMatchingFlavor",
+        "TopologyPlacementFailed",
+        "WaitingForPreemptedWorkloads",
+        "PendingEvaluation",
+        "WaitingForPodsReady",
+        "QuotaMisconfigured",
+        "WorkloadSuspended",
+        "AdmissionChecksReady",
+        "AdmissionChecksPending",
+        "AdmissionCheckRetrying",
+        "AdmissionCheckRejected",
+        "QuotaReservedNotAdmitted",
+        "JobUnsuspended",
+        "ControllerHandoffPending",
+        "PodsCreated",
+        "PodUnschedulable",
+        "InsufficientResources",
+        "UntoleratedTaint",
+        "NodeAffinityMismatch",
+        "TopologySpreadUnsatisfied",
+        "VolumeBindingFailed",
+        "ImagePullFailed",
+        "ContainerStartPending",
+        "ContainerStartFailed",
+        "WorkloadEvicted",
+        "WorkloadPreempted",
+        "Running",
+        "Succeeded",
+        "Failed",
+        "Unknown"
+      ]
+    },
+    "RelatedObjects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["references", "podCount", "eventCount"],
+      "properties": {
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectReference"
+          }
+        },
+        "podCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eventCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Severity": {
+      "type": "string",
+      "enum": ["info", "warning", "error"]
+    },
+    "SubjectReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "namespace", "name"],
+      "properties": {
+        "apiVersion": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "namespace": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "uid": {"type": "string"}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "apiVersion": {"const": "batch/v1"},
+            "kind": {"const": "Job"}
+          }
+        },
+        {
+          "properties": {
+            "apiVersion": {"const": "kueue.x-k8s.io/v1beta2"},
+            "kind": {"const": "Workload"}
+          }
+        }
+      ]
+    },
+    "StageAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "state", "reason", "evidenceIds"],
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/LifecycleStage"
+        },
+        "state": {
+          "$ref": "#/$defs/StageState"
+        },
+        "reason": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "StageState": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "waiting",
+        "blocked",
+        "not-started",
+        "active",
+        "unknown"
+      ]
+    }
+  }
+}

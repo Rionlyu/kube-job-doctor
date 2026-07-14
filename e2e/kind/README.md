@@ -47,10 +47,13 @@ uses a unique cluster and namespace, and deletes the cluster on exit. Failure
 diagnostics contain only synthetic resources from that disposable cluster and
 do not fetch Pod logs or Secrets.
 
-If the opt-in variable is unset, Docker is unavailable, or Kind/kubectl is
-missing, the Go test prints an explicit skip reason. A skip is not an E2E pass.
-Once opted in, a mismatched Kind or kubectl version is a failure because it no
-longer represents the pinned environment.
+Ordinary `go test ./...` skips cluster creation while the opt-in variable is
+unset. With opt-in enabled, the Go test prints an explicit skip reason if Docker
+or a required tool is unavailable. The documented `./hack/e2e-kind.sh` entry
+point instead exits nonzero with a “not executed” message when preflight fails;
+this prevents an explicit E2E request from looking like a pass. Once execution
+starts, a mismatched Kind or kubectl version is a failure because it no longer
+represents the pinned environment.
 
 Upstream references:
 

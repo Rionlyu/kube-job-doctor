@@ -15,8 +15,7 @@ QueueFlight copies only the following fields into its own snapshot types.
 - creation time and generation;
 - Kueue queue-name label;
 - suspend, completions, parallelism, and active-deadline values;
-- condition type, status, reason, message, transition time, and observed
-  generation;
+- condition type, status, reason, message, and transition time;
 - active, ready, succeeded, failed, and terminating counts;
 - scheduling-only Pod-template summary listed below.
 
@@ -25,7 +24,7 @@ QueueFlight copies only the following fields into its own snapshot types.
 - API identity, creation time, generation, queue name, and active state;
 - owner API version, kind, name, UID, and controller bit;
 - PodSet name/count and scheduling-only summary;
-- condition fields listed above;
+- condition fields listed above plus observed generation;
 - admitted ClusterQueue name;
 - PodSet assignment names/counts, resource-to-flavor names, resource usage, and
   topology name;
