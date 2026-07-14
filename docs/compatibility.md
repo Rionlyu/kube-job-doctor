@@ -20,6 +20,8 @@ v1beta2 typed client from that release.
 The only subjects in v0.1 are namespaced `batch/v1` Jobs and
 `kueue.x-k8s.io/v1beta2` Workloads. Job traversal supports Kueue's built-in Job
 integration and verifies controller ownership before following related objects.
+An explicit custom `Job.spec.managedBy` makes controller handoff unsupported;
+QueueFlight can still diagnose Pods it directly observes for that Job.
 
 There is no v1beta1 fallback. If the v1beta2 API or required resources are
 absent, QueueFlight returns an operational compatibility error rather than
@@ -47,6 +49,10 @@ typed API change. QueueFlight classifies only inspected fragments, labels the
 result `message-derived`, marks evidence version-sensitive, and falls back to a
 broader reason or `Unknown` for unrecognized wording.
 
+The kube-scheduler parser runs only when the Pod scheduler and Event reporting
+controller identify the supported built-in scheduler. Custom or missing
+identities retain the generic structured `PodUnschedulable` classification.
+
 A new cluster version therefore cannot make an unfamiliar message look like
 structured evidence. It may reduce specificity until a tested parser fixture is
 added.
@@ -59,8 +65,9 @@ server versions without recording an API-server address.
 
 Within v1alpha1, consumers should expect additive reason codes only when the
 schema is updated and tested. Incompatible field or semantic changes require a
-new document version. Snapshot decoding is intentionally strict: unknown fields,
-unsupported versions, explicit nulls, and trailing documents fail.
+new document version. Snapshot decoding is intentionally strict and
+case-sensitive: unknown fields, duplicate fields, unsupported versions,
+explicit nulls, and trailing documents fail.
 
 ## Support policy
 

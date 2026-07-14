@@ -9,7 +9,9 @@ import (
 )
 
 func (e *engine) assessPodScheduling() {
-	if !e.jobUnsuspended {
+	observedPodsFromUnsupportedController := usesUnsupportedJobController(e.snapshot.Job) &&
+		e.snapshot.Resolution.PodsState == v1alpha1.ResolutionFound && len(e.snapshot.Pods) != 0
+	if !e.jobUnsuspended && !observedPodsFromUnsupportedController {
 		e.setStage(
 			v1alpha1.StagePodScheduling,
 			v1alpha1.StageStateNotStarted,
@@ -120,15 +122,27 @@ func (e *engine) assessPodScheduling() {
 		ids := []string{conditionID}
 		event, ok := e.newestFailedSchedulingEvent(pod.Reference.UID)
 		if ok {
-			parsed := messageparse.Parse(event.Message, e.snapshot.KubernetesServerVersion)
-			eventID := e.eventEvidence(event, v1alpha1.ConfidenceMessageDerived)
-			ids = append(ids, eventID)
+			parsed := messageparse.Result{}
+			supportedScheduler := builtInSchedulerEvidence(pod, event)
+			if supportedScheduler {
+				parsed = messageparse.Parse(event.Message, e.snapshot.KubernetesServerVersion)
+			}
+			eventConfidence := v1alpha1.ConfidenceObserved
 			if parsed.Matched {
-				reason = parsed.Reason
-				confidence = v1alpha1.ConfidenceMessageDerived
-				summary, explanation = schedulingMessage(reason, parsed.Attributes)
+				eventConfidence = v1alpha1.ConfidenceMessageDerived
+			}
+			eventID := e.eventEvidence(event, eventConfidence)
+			ids = append(ids, eventID)
+			if supportedScheduler {
+				if parsed.Matched {
+					reason = parsed.Reason
+					confidence = v1alpha1.ConfidenceMessageDerived
+					summary, explanation = schedulingMessage(reason, parsed.Attributes)
+				} else {
+					explanation += " The newest FailedScheduling Event is preserved, but its message is not safely classified."
+				}
 			} else {
-				explanation += " The newest FailedScheduling Event is preserved, but its message is not safely classified."
+				explanation += " The newest FailedScheduling Event is preserved, but QueueFlight does not parse scheduler messages without matching built-in scheduler identities."
 			}
 		}
 		e.addFinding(
@@ -208,6 +222,17 @@ func (e *engine) assessPodScheduling() {
 		podCommands(e.snapshot.Pods[0]),
 		nil,
 	)
+}
+
+func builtInSchedulerEvidence(pod v1alpha1.Pod, event v1alpha1.Event) bool {
+	schedulerName := pod.Scheduling.SchedulerName
+	if schedulerName == "" {
+		schedulerName = "default-scheduler"
+	}
+	if schedulerName != "default-scheduler" {
+		return false
+	}
+	return event.ReportingController == "default-scheduler"
 }
 
 func (e *engine) newestFailedSchedulingEvent(podUID string) (v1alpha1.Event, bool) {

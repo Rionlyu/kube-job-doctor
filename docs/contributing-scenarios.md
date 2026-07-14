@@ -20,8 +20,9 @@ Never attach or commit:
 - real customer, user, cluster, tenant, project, or incident identifiers.
 
 Event, condition, and admission-check messages can contain user-controlled or
-controller-provided sensitive text. `--redact-event-messages` affects Events,
-not typed condition or admission-check messages. Inspect all of them.
+controller-provided sensitive text. QueueFlight hashes recognizable high-risk
+patterns automatically. `--redact-event-messages` force-redacts Events, not
+typed condition or admission-check messages. Inspect all remaining text.
 
 If you cannot confidently review an artifact, do not share it. A prose issue
 with synthetic field names is safer than an uncertain snapshot.

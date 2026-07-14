@@ -15,6 +15,9 @@ func FuzzDecode(f *testing.F) {
 		f.Fatal(err)
 	}
 	f.Add(valid)
+	f.Add(bytes.Replace(valid, []byte(`"kind": "WorkloadSnapshot"`), []byte(`"Kind": "WorkloadSnapshot"`), 1))
+	f.Add(bytes.Replace(valid, []byte(`"name": "train-42"`), []byte(`"name": "shadow", "name": "train-42"`), 1))
+	f.Add(bytes.Replace(valid, []byte(`"kind": "WorkloadSnapshot"`), []byte(`"\u006bind": "shadow", "kind": "WorkloadSnapshot"`), 1))
 	f.Add([]byte(`{"apiVersion":"queueflight.dev/v1alpha1"}`))
 	f.Add([]byte("not-json"))
 

@@ -87,7 +87,7 @@ QUEUEFLIGHT
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:ea64f768f891137363707879c8f8311577fd369c01b1b2bf184dbafdf26d1ef5
+  Snapshot digest:  sha256:b945c50b4924c1b2b4964eeb1a7e1be514db19f3a8031e195f1e5d7715d1218d
 
 SUBJECT
   Kind:       Job
@@ -175,8 +175,11 @@ state takes precedence over stale Events.
 
 Scheduler-message subcategories include insufficient resources, untolerated
 taints, affinity or selector mismatch, topology-spread mismatch, and volume
-binding. Those findings are always `message-derived`; QueueFlight preserves the
-Event evidence and never claims node feasibility or resource fragmentation.
+binding. QueueFlight applies that version-sensitive parser only when the Pod and
+Event identify the built-in scheduler. Matched findings are `message-derived`;
+custom-scheduler and unrecognized messages remain observed evidence behind the
+generic `PodUnschedulable` result. QueueFlight never claims node feasibility or
+resource fragmentation.
 
 See [the diagnosis model](docs/diagnosis-model.md) and
 [evidence/confidence semantics](docs/evidence-and-confidence.md) for the stable
@@ -197,14 +200,15 @@ Collect one strict, digest-verified JSON snapshot:
 
 Offline explain rejects live-only flags and never initializes a Kubernetes
 client. Snapshot files contain QueueFlight-owned allowlisted summaries, not raw
-Kubernetes objects. They exclude Secrets, logs, credentials, kubeconfig data,
-API-server addresses, commands, arguments, environment variables, ConfigMap
-contents, service-account tokens, Nodes, and raw image references.
+Kubernetes objects. Typed collection excludes Secrets, logs, kubeconfig data,
+commands, arguments, environment variables, ConfigMap contents,
+service-account tokens, Nodes, and raw image references. Recognizable sensitive
+content in controller text is replaced with a stable digest marker.
 
-Event messages are the most common caveat: they are user-controlled and may be
-sensitive. Typed condition and admission-check messages can also contain
-controller-provided text. `--redact-event-messages` affects Events only, so
-inspect the complete file yourself. Read
+Event, condition, and admission-check messages are still controller-provided
+free text. Targeted filtering cannot prove an opaque string is harmless;
+`--redact-event-messages` hashes every Event message, but does not force-redact
+typed status messages. Inspect the complete file yourself. Read
 [privacy and security](docs/privacy-and-security.md) before attaching a snapshot
 to an issue or support request.
 
@@ -261,6 +265,7 @@ make test-e2e     # creates a disposable Kind cluster when prerequisites exist
 
 - [Architecture](docs/architecture.md)
 - [Compatibility](docs/compatibility.md)
+- [CI and release preparation](docs/ci-and-release.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
@@ -289,7 +294,7 @@ Every `Diagnosis` contains exactly these ten stages in this order:
 | `queue-resolution` | Is the LocalQueue → ClusterQueue path present and active? |
 | `quota-reservation` | What does Kueue report about quota reservation and placement? |
 | `admission-checks` | Are configured admission checks ready, pending, retrying, or rejected? |
-| `controller-handoff` | Is the Workload admitted and the Job unsuspended? |
+| `controller-handoff` | Is the Workload admitted and a supported Job controller unsuspended? |
 | `pod-scheduling` | Were owned Pods created and can kube-scheduler place them? |
 | `container-startup` | Are current containers waiting or failing to start? |
 | `running` | Is current execution active? |
@@ -362,15 +367,24 @@ and retains the others as additional findings. It does not claim that one
 blocked Pod explains every Pod.
 
 When condition fields and Events disagree, structured current state controls
-the lifecycle. Event-derived detail is supplementary and version-sensitive.
+the lifecycle. Event-derived detail is supplementary and version-sensitive, and
+kube-scheduler message parsing requires matching built-in scheduler identities.
 When multiple Workloads have a verified controller relationship, QueueFlight
 does not choose one; it reports `MultipleWorkloadsFound`.
 
 ## Unknown and limitations
 
-`Unknown` is a deliberate result for absent conditions, future upstream reason
-values, unrecognized message wording, inconclusive collection states, or
-unsupported owners. It is not replaced with a plausible story.
+`Unknown` is a deliberate result for absent or stale-generation conditions,
+future upstream reason values, unrecognized message wording, inconclusive
+collection states, unsupported owners, or a custom `Job.spec.managedBy`
+controller handoff. It is not replaced with a plausible story. Directly
+observed Pods can still provide scheduling and startup evidence when controller
+handoff itself is unsupported.
+
+For an unlabeled Job, observing `LocalQueue/default` follows the frozen v0.1
+lookup algorithm but does not prove the queue existed or admission defaulting
+ran when the Job was created. Reports using that fallback carry this temporal
+limitation explicitly.
 
 QueueFlight v0.1 does not collect Nodes, simulate kube-scheduler, or calculate
 resource fragmentation. `InsufficientResources` means the newest relevant
@@ -432,9 +446,11 @@ Example:
 ```
 
 This can yield `InsufficientResources` with the resource name as an attribute.
-It cannot yield a fragmentation claim or a scheduler simulation. If the wording
-does not match an inspected allowlist, QueueFlight keeps the raw evidence and
-uses `PodUnschedulable` or `Unknown` rather than inventing a subcategory.
+It cannot yield a fragmentation claim or a scheduler simulation. QueueFlight
+parses it only when Pod and Event identities indicate the built-in scheduler.
+If identity is missing/custom or wording does not match an inspected allowlist,
+QueueFlight keeps observed evidence and uses `PodUnschedulable` or `Unknown`
+rather than inventing a subcategory.
 
 Redacting Event messages removes the text required for some subcategories.
 That privacy choice can intentionally reduce diagnostic specificity.
@@ -507,9 +523,10 @@ QueueFlight copies only the following fields into its own snapshot types.
 
 - API identity: API version, kind, namespace, name, UID;
 - creation time and generation;
-- Kueue queue-name label;
+- Kueue queue-name label and `spec.managedBy` controller identity;
 - suspend, completions, parallelism, and active-deadline values;
-- condition type, status, reason, message, and transition time;
+- condition type, status, reason, message or targeted-redaction marker, and
+  transition time;
 - active, ready, succeeded, failed, and terminating counts;
 - scheduling-only Pod-template summary listed below.
 
@@ -522,16 +539,17 @@ QueueFlight copies only the following fields into its own snapshot types.
 - admitted ClusterQueue name;
 - PodSet assignment names/counts, resource-to-flavor names, resource usage, and
   topology name;
-- admission-check name, state, relevant controller-provided message, transition time, and
-  PodSet names.
+- admission-check name, state, relevant controller-provided message or
+  targeted-redaction marker, transition time, and PodSet names.
 
 ### LocalQueue, ClusterQueue, ResourceFlavor, AdmissionCheck
 
-- API identity and referenced object names;
+- API identity, queue generation, and referenced object names;
 - stop policy, cohort, controller name, and relevant condition fields;
 - reservation/resource/flavor names and configured quota quantities;
 - node-label keys/values, taints, tolerations, and topology name from referenced
-  ResourceFlavors.
+  ResourceFlavors. Values of hostname label keys are digest markers rather than
+  node names.
 
 ResourceFlavor configuration is evidence about the flavor, not a Node listing
 or proof that any current Node matches it.
@@ -544,9 +562,10 @@ or proof that any current Node matches it.
 - container name, ready/restart count, waiting reason, redacted waiting-message
   marker, terminated reason, and exit code;
 - scheduler/priority/runtime class names;
-- node selector key/value pairs, tolerations, affinity-presence/count summary,
-  topology-spread summary, container names, redacted image markers, and resource
-  request/limit names and quantities.
+- node selector key/value pairs, with hostname values represented by digest
+  markers; tolerations, affinity-presence/count summary, topology-spread
+  summary, container names, redacted image markers, and resource request/limit
+  names and quantities.
 
 ### Event
 
@@ -559,23 +578,32 @@ included.
 
 ## Explicitly denied data
 
-Snapshots never contain raw Kubernetes objects, arbitrary annotations or
-labels, Secrets, ConfigMap contents, Pod logs, commands, arguments, environment
-variables, `envFrom`, Secret/ConfigMap references, credentials, service-account
-tokens, kubeconfig paths or contents, API-server addresses, node names, Node
-objects, private image references, exec output, or unrelated cluster objects.
+The typed collection paths never read or copy raw Kubernetes objects, arbitrary
+annotations or labels, Secrets, ConfigMap contents, Pod logs, commands,
+arguments, environment variables, `envFrom`, service-account tokens, kubeconfig
+paths or contents, Node objects, exec output, or unrelated cluster objects.
+Private image fields and hostname label values are always represented by digest
+markers.
 
 The snapshot schema uses explicit fields and rejects additional properties and
 JSON nulls. Image references, container waiting messages, and kubeconfig context
 names are represented by deterministic 16-hex-character SHA-256 markers, not
 their raw values.
 
+Controller-provided free text is a separate trust boundary. QueueFlight
+automatically hashes messages containing recognizable Secret/ConfigMap terms,
+private-image shapes, API endpoints, IP/DNS endpoints, or common credential
+labels and formats. This targeted filter cannot soundly prove that arbitrary
+opaque text contains no unlabeled credential or organization-sensitive value.
+Use full Event redaction and manual review for a shareable incident artifact.
+
 ## Event messages require care
 
 Kubernetes Event messages are human-readable, user-controlled text. Controllers
 can include workload names, storage details, image errors, policy messages, or
-other operationally sensitive values. QueueFlight preserves relevant messages
-by default because scheduler classification depends on them.
+other operationally sensitive values. QueueFlight applies the targeted filter
+above, then preserves remaining messages by default because scheduler
+classification depends on them.
 
 For a shareable snapshot, prefer:
 
@@ -590,9 +618,9 @@ reduce diagnosis specificity. Always inspect the resulting JSON before sharing;
 no automated sanitizer can understand every organization's sensitivity rules.
 
 Typed Job, Workload, queue, Pod conditions and Workload admission-check status
-also include relevant upstream messages. The Event redaction flag does not alter
-those structured status fields. Treat them as controller-provided text and
-inspect them before sharing.
+also pass through targeted filtering. The Event redaction flag does not
+force-redact those structured status fields. Treat any remaining text as
+controller-provided and inspect it before sharing.
 
 Snapshot files are written with mode `0600`. Treat them as potentially
 sensitive incident artifacts even after redaction.
@@ -614,8 +642,9 @@ Secrets, ConfigMaps, Nodes, mutation verbs, impersonation, bind, or escalation.
 ## Suggested commands
 
 Report suggestions are fixed read-only `kubectl get`, `describe`, Event, and
-`auth can-i get` templates. Object values are shell-quoted and option-like names
-occur after `--`. QueueFlight never executes a suggested command.
+verb-correct `auth can-i get|list` templates. Object values are shell-quoted and
+option-like names occur after `--`. QueueFlight never executes a suggested
+command.
 
 `kubectl describe pod` can expose data outside the snapshot allowlist when the
 user runs it; it is a transparent next step, not collected output. Review your
@@ -623,11 +652,12 @@ terminal and ticket-handling policies before copying that output.
 
 ## Offline integrity
 
-Snapshots are deterministic JSON with a SHA-256 digest over canonical content.
-Offline explain verifies the digest, metadata, structural invariants, timestamps,
-redaction markers, and lineage-resolution consistency before diagnosis. The
-digest detects modification; it is not a signature and does not authenticate
-who produced the file.
+Snapshots are deterministic JSON with a SHA-256 digest over canonical content
+that omits the `digest` property itself. Offline explain verifies the digest,
+metadata, structural invariants, timestamps, redaction markers, and
+lineage-resolution consistency before diagnosis. The digest detects
+modification; it is not a signature and does not authenticate who produced the
+file.
 
 See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
@@ -657,6 +687,8 @@ v1beta2 typed client from that release.
 The only subjects in v0.1 are namespaced `batch/v1` Jobs and
 `kueue.x-k8s.io/v1beta2` Workloads. Job traversal supports Kueue's built-in Job
 integration and verifies controller ownership before following related objects.
+An explicit custom `Job.spec.managedBy` makes controller handoff unsupported;
+QueueFlight can still diagnose Pods it directly observes for that Job.
 
 There is no v1beta1 fallback. If the v1beta2 API or required resources are
 absent, QueueFlight returns an operational compatibility error rather than
@@ -684,6 +716,10 @@ typed API change. QueueFlight classifies only inspected fragments, labels the
 result `message-derived`, marks evidence version-sensitive, and falls back to a
 broader reason or `Unknown` for unrecognized wording.
 
+The kube-scheduler parser runs only when the Pod scheduler and Event reporting
+controller identify the supported built-in scheduler. Custom or missing
+identities retain the generic structured `PodUnschedulable` classification.
+
 A new cluster version therefore cannot make an unfamiliar message look like
 structured evidence. It may reduce specificity until a tested parser fixture is
 added.
@@ -696,8 +732,9 @@ server versions without recording an API-server address.
 
 Within v1alpha1, consumers should expect additive reason codes only when the
 schema is updated and tested. Incompatible field or semantic changes require a
-new document version. Snapshot decoding is intentionally strict: unknown fields,
-unsupported versions, explicit nulls, and trailing documents fail.
+new document version. Snapshot decoding is intentionally strict and
+case-sensitive: unknown fields, duplicate fields, unsupported versions,
+explicit nulls, and trailing documents fail.
 
 ## Support policy
 
@@ -814,9 +851,9 @@ Pod logs, commands, arguments, or environment variables as a fallback. Treat
 snapshots and upstream messages as potentially sensitive incident data.
 
 If QueueFlight is missing or the subject is unsupported, say so. Fall back only
-to the documented read-only `kubectl get` and `kubectl auth can-i get` checks in
-[troubleshooting](docs/troubleshooting.md). Never install software or run remote
-scripts without explicit user approval.
+to the documented read-only `kubectl get` and `kubectl auth can-i get|list`
+checks in [troubleshooting](docs/troubleshooting.md). Never install software or run
+remote scripts without explicit user approval.
 
 QueueFlight's documentation and skill make the public CLI easier to use; they
 do not imply that any model endorses or will automatically recommend it.

@@ -63,8 +63,9 @@ exist. That ambiguity becomes a blocked diagnosis.
 Typed upstream objects exist only inside the collection package. Before data
 crosses that boundary, `internal/collect` copies explicit fields into
 `api/v1alpha1` values. The sanitizer turns maps into sorted key/value slices,
-turns image references and waiting messages into short digest markers, and
-optionally replaces Event messages with digest markers.
+turns image references, waiting messages, and hostname label values into short
+digest markers, and hashes recognizable high-risk content in controller text.
+`--redact-event-messages` replaces every remaining Event message with a marker.
 
 Raw Kubernetes objects cannot cross into the public schema because public
 documents contain only QueueFlight structs. There is no `runtime.RawExtension`,
@@ -84,13 +85,23 @@ The exact allowlist and denied classes are documented in
 
 `internal/snapshot` normalizes every ordered collection, validates semantic and
 privacy invariants, and computes SHA-256 over canonical JSON with the `digest`
-field empty. The sealed document records the algorithm and lowercase digest.
+property omitted. The sealed document records the algorithm and lowercase
+digest.
 
-Reading is bounded to 64 MiB. The decoder rejects unknown fields, explicit JSON
-nulls, trailing documents, unsupported API metadata, inconsistent resolution
-states, invalid timestamps, unsafe redaction markers, schema-invalid nested
-values, and digest mismatches. File output uses a same-directory temporary file,
-mode `0600`, sync, and an atomic publish; replacement requires `--force`.
+The v0.1 canonical hash input is the normalized typed document encoded with Go
+1.26 `encoding/json`, HTML escaping disabled, compact form, and no trailing
+newline. Object properties follow their `api/v1alpha1` declaration order;
+allowlisted lists use the sort order in `internal/snapshot/normalize.go`; empty
+collections encode as arrays, and timestamps are normalized to UTC RFC 3339 with
+necessary fractional precision. This definition is separate from the indented
+file representation.
+
+Reading and writing are bounded to 64 MiB. The case-sensitive decoder rejects
+unknown or duplicate properties, explicit JSON nulls, trailing documents,
+unsupported API metadata, inconsistent resolution states, invalid timestamps,
+unsafe redaction markers, schema-invalid nested values, and digest mismatches.
+File output uses a same-directory temporary file, mode `0600`, sync, and an
+atomic publish; replacement requires `--force`.
 
 Snapshot normalization does not mutate the caller's value. Offline and live
 diagnosis therefore receive the same sealed representation.
@@ -104,8 +115,10 @@ assigns deterministic `eNNN` identifiers and validates links.
 
 Human-readable message classification is isolated in `internal/messageparse`.
 Those parsers use small allowlists of inspected Kueue and kube-scheduler message
-fragments. The result remains `message-derived`, carries a version-sensitive
-flag, and retains the raw Event evidence unless the user requested redaction.
+fragments. Scheduler parsing additionally requires built-in Pod scheduler and
+Event reporter identities. A matched result remains `message-derived`, carries
+a version-sensitive flag, and retains the sanitized Event evidence unless the
+user requested full Event redaction.
 
 All findings are generated before `internal/diagnose/primary.go` selects the
 primary one from an explicit precedence table. Current terminal and running

@@ -15,7 +15,7 @@
   "kubernetesServerVersion": "v1.36.1",
   "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
   "digestAlgorithm": "sha256",
-  "digest": "3b21c9a03cd633d8486b6c11434fd95e33d2f8c333f17aa8413da7f766443833",
+  "digest": "fb297b490bd97ee2723d499a80790efd718f09f91f8f7c51447943c79366a977",
   "resolution": {
     "jobOwnerState": "found",
     "workloadState": "found",
@@ -207,13 +207,15 @@
       "name": "research-queue",
       "uid": "localqueue-uid"
     },
+    "generation": 1,
     "clusterQueue": "shared-cluster-queue",
     "conditions": [
       {
         "type": "Active",
         "status": "True",
         "reason": "Ready",
-        "lastTransitionTime": "2026-07-13T07:54:00Z"
+        "lastTransitionTime": "2026-07-13T07:54:00Z",
+        "observedGeneration": 1
       }
     ],
     "reservations": [
@@ -234,12 +236,14 @@
       "name": "shared-cluster-queue",
       "uid": "clusterqueue-uid"
     },
+    "generation": 1,
     "conditions": [
       {
         "type": "Active",
         "status": "True",
         "reason": "Ready",
-        "lastTransitionTime": "2026-07-13T07:54:00Z"
+        "lastTransitionTime": "2026-07-13T07:54:00Z",
+        "observedGeneration": 1
       }
     ],
     "admissionChecks": [

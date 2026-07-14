@@ -301,5 +301,5 @@
     "kueueApiVersion": "kueue.x-k8s.io/v1beta2",
     "snapshotVersion": "v1alpha1"
   },
-  "snapshotDigest": "7fb1d834b7ce57c672fb75bf3ec2c4f6d2eab887af65793dd478987abf433466"
+  "snapshotDigest": "ed453100f58d5a7f76922684c017a3f797a71a3b87002f33de364651aa2698c8"
 }

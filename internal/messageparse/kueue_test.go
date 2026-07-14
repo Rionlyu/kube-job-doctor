@@ -21,6 +21,13 @@ func TestParseKueueQuota(t *testing.T) {
 			wantMatched: true, wantReason: v1alpha1.ReasonWaitingForQuota, wantResource: "example.com/gpu",
 		},
 		{
+			name:         "unicode case fold before quota fragment",
+			message:      "ȺInsufficient unused quota for cpu in flavor default, 1 more needed",
+			wantMatched:  true,
+			wantReason:   v1alpha1.ReasonWaitingForQuota,
+			wantResource: "cpu",
+		},
+		{
 			name: "maximum capacity",
 			message: "couldn't assign flavors to pod set one: insufficient quota for cpu in flavor default, " +
 				"previously considered podsets requests (0) + current podset request (3) > maximum capacity (2)",
@@ -84,6 +91,7 @@ func TestParseKueueQuota(t *testing.T) {
 
 func FuzzParseKueueQuota(f *testing.F) {
 	f.Add("insufficient unused quota for cpu in flavor default, 1 more needed")
+	f.Add("ȺInsufficient unused quota for cpu in flavor default, 1 more needed")
 	f.Add(`topology "zone" doesn't allow to fit any of 1 pod(s)`)
 	f.Add("")
 	f.Fuzz(func(t *testing.T, message string) {

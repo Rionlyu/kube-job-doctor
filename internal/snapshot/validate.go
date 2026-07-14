@@ -79,6 +79,9 @@ func validateSchemaSemantics(in v1alpha1.WorkloadSnapshot) error {
 		if err := validateObjectReference("job.reference", in.Job.Reference); err != nil {
 			return err
 		}
+		if in.Job.ManagedBy != nil && *in.Job.ManagedBy == "" {
+			return errors.New("job.managedBy must not be empty when present")
+		}
 		if in.Job.Generation < 0 || negativeInt32(in.Job.Completions) || negativeInt32(in.Job.Parallelism) ||
 			negativeInt64(in.Job.ActiveDeadlineSeconds) || in.Job.Status.Active < 0 || in.Job.Status.Succeeded < 0 ||
 			in.Job.Status.Failed < 0 || negativeInt32(in.Job.Status.Ready) || negativeInt32(in.Job.Status.Terminating) {
@@ -122,6 +125,9 @@ func validateSchemaSemantics(in v1alpha1.WorkloadSnapshot) error {
 		if err := validateObjectReference("localQueue.reference", in.LocalQueue.Reference); err != nil {
 			return err
 		}
+		if in.LocalQueue.Generation < 0 {
+			return errors.New("localQueue generation must not be negative")
+		}
 		if err := validateConditions("localQueue.conditions", in.LocalQueue.Conditions); err != nil {
 			return err
 		}
@@ -129,6 +135,9 @@ func validateSchemaSemantics(in v1alpha1.WorkloadSnapshot) error {
 	if in.ClusterQueue != nil {
 		if err := validateObjectReference("clusterQueue.reference", in.ClusterQueue.Reference); err != nil {
 			return err
+		}
+		if in.ClusterQueue.Generation < 0 {
+			return errors.New("clusterQueue generation must not be negative")
 		}
 		if err := validateConditions("clusterQueue.conditions", in.ClusterQueue.Conditions); err != nil {
 			return err
@@ -380,9 +389,21 @@ func validateRedactionMarkers(in v1alpha1.WorkloadSnapshot) error {
 		}
 	}
 	for _, item := range specs {
+		for i, selector := range item.spec.NodeSelector {
+			if isHostnameKey(selector.Key) && !validShortDigestMarker(selector.Value, "redacted:sha256:") {
+				return fmt.Errorf("%s.nodeSelector[%d].value must be a redacted digest marker for hostname keys", item.name, i)
+			}
+		}
 		for i, container := range item.spec.Containers {
 			if container.ImageDigest != "" && !validShortDigestMarker(container.ImageDigest, "sha256:") {
 				return fmt.Errorf("%s.containers[%d].imageDigest must be a sanitized digest marker", item.name, i)
+			}
+		}
+	}
+	for i, flavor := range in.ResourceFlavors {
+		for j, label := range flavor.NodeLabels {
+			if isHostnameKey(label.Key) && !validShortDigestMarker(label.Value, "redacted:sha256:") {
+				return fmt.Errorf("resourceFlavors[%d].nodeLabels[%d].value must be a redacted digest marker for hostname keys", i, j)
 			}
 		}
 	}
@@ -392,6 +413,11 @@ func validateRedactionMarkers(in v1alpha1.WorkloadSnapshot) error {
 		}
 	}
 	return nil
+}
+
+func isHostnameKey(key string) bool {
+	key = strings.ToLower(key)
+	return key == "hostname" || strings.HasSuffix(key, "/hostname")
 }
 
 func validShortDigestMarker(value, prefix string) bool {

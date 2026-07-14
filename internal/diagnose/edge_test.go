@@ -82,6 +82,15 @@ func TestQueueResolutionFindings(t *testing.T) {
 			wantState:  v1alpha1.StageStateUnknown,
 		},
 		{
+			name: "local queue stale active condition",
+			edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+				stale := snapshot.LocalQueue.Generation - 1
+				snapshot.LocalQueue.Conditions[0].ObservedGeneration = &stale
+			},
+			wantReason: v1alpha1.ReasonUnknown,
+			wantState:  v1alpha1.StageStateUnknown,
+		},
+		{
 			name: "cluster queue missing",
 			edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
 				snapshot.ClusterQueue = nil
@@ -102,6 +111,15 @@ func TestQueueResolutionFindings(t *testing.T) {
 			name: "cluster queue active unknown",
 			edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
 				snapshot.ClusterQueue.Conditions = []v1alpha1.Condition{}
+			},
+			wantReason: v1alpha1.ReasonUnknown,
+			wantState:  v1alpha1.StageStateUnknown,
+		},
+		{
+			name: "cluster queue stale active condition",
+			edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+				stale := snapshot.ClusterQueue.Generation - 1
+				snapshot.ClusterQueue.Conditions[0].ObservedGeneration = &stale
 			},
 			wantReason: v1alpha1.ReasonUnknown,
 			wantState:  v1alpha1.StageStateUnknown,
@@ -189,12 +207,59 @@ func TestFailedSchedulingEvidenceAndConservativeFallback(t *testing.T) {
 			continue
 		}
 		found = true
-		if item.Confidence != v1alpha1.ConfidenceMessageDerived || !item.VersionSensitive {
+		if item.Confidence != v1alpha1.ConfidenceObserved || item.VersionSensitive {
 			t.Fatalf("event evidence = %#v", item)
 		}
 	}
 	if !found {
 		t.Fatal("raw FailedScheduling Event was not preserved")
+	}
+}
+
+func TestFailedSchedulingMessageParsingRequiresBuiltInSchedulerIdentity(t *testing.T) {
+	tests := []struct {
+		name       string
+		scheduler  string
+		reporter   string
+		wantReason v1alpha1.ReasonCode
+	}{
+		{name: "defaulted scheduler", scheduler: "", reporter: "default-scheduler", wantReason: v1alpha1.ReasonInsufficientResources},
+		{name: "built-in scheduler", scheduler: "default-scheduler", reporter: "default-scheduler", wantReason: v1alpha1.ReasonInsufficientResources},
+		{name: "kube scheduler reporter alias", scheduler: "default-scheduler", reporter: "kube-scheduler", wantReason: v1alpha1.ReasonPodUnschedulable},
+		{name: "custom pod scheduler", scheduler: "example.com/scheduler", reporter: "default-scheduler", wantReason: v1alpha1.ReasonPodUnschedulable},
+		{name: "custom event reporter", scheduler: "default-scheduler", reporter: "example.com/scheduler", wantReason: v1alpha1.ReasonPodUnschedulable},
+		{name: "missing event reporter", scheduler: "default-scheduler", reporter: "", wantReason: v1alpha1.ReasonPodUnschedulable},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			snapshot := baseSnapshot(t)
+			snapshot.Pods[0].Phase = "Pending"
+			snapshot.Pods[0].Scheduling.SchedulerName = test.scheduler
+			snapshot.Pods[0].PodScheduled = &v1alpha1.Condition{
+				Type: "PodScheduled", Status: "False", Reason: "Unschedulable",
+			}
+			event := failedSchedulingEvent(snapshot.Pods[0], "0/1 nodes are available: 1 Insufficient cpu.")
+			event.ReportingController = test.reporter
+			snapshot.Events = []v1alpha1.Event{event}
+			snapshot.Resolution.EventsState = v1alpha1.ResolutionFound
+
+			report := diagnoseSnapshot(t, snapshot)
+			primary := primaryFinding(t, report)
+			if primary.Reason != test.wantReason {
+				t.Fatalf("reason = %q, want %q", primary.Reason, test.wantReason)
+			}
+			if test.wantReason == v1alpha1.ReasonPodUnschedulable && primary.Confidence != v1alpha1.ConfidenceStructured {
+				t.Fatalf("confidence = %q, want structured", primary.Confidence)
+			}
+			eventEvidence := evidenceWithMessage(t, report.Evidence, event.Message)
+			if test.wantReason == v1alpha1.ReasonPodUnschedulable {
+				if eventEvidence.Confidence != v1alpha1.ConfidenceObserved || eventEvidence.VersionSensitive {
+					t.Fatalf("custom/unrecognized scheduler evidence = %#v", eventEvidence)
+				}
+			} else if eventEvidence.Confidence != v1alpha1.ConfidenceMessageDerived || !eventEvidence.VersionSensitive {
+				t.Fatalf("parsed scheduler evidence = %#v", eventEvidence)
+			}
+		})
 	}
 }
 
@@ -207,12 +272,24 @@ func TestHistoricalEventsRemainEvidenceButNotPrimary(t *testing.T) {
 	if got := primaryFinding(t, report).Reason; got != v1alpha1.ReasonRunning {
 		t.Fatalf("reason = %q", got)
 	}
-	if !evidenceContainsMessage(report.Evidence, rawMessage) {
-		t.Fatal("stale scheduling Event was not retained as evidence")
+	eventEvidence := evidenceWithMessage(t, report.Evidence, rawMessage)
+	if eventEvidence.Confidence != v1alpha1.ConfidenceObserved || eventEvidence.VersionSensitive {
+		t.Fatalf("historical Event evidence = %#v", eventEvidence)
 	}
-	if !strings.Contains(strings.Join(report.Limitations, "\n"), "version-sensitive") {
-		t.Fatal("message-derived limitation missing")
+	if strings.Contains(strings.Join(report.Limitations, "\n"), "message classifications are version-sensitive") {
+		t.Fatal("unparsed historical Event added a message-derived limitation")
 	}
+}
+
+func evidenceWithMessage(t *testing.T, evidence []v1alpha1.Evidence, message string) v1alpha1.Evidence {
+	t.Helper()
+	for _, item := range evidence {
+		if item.RawMessage == message {
+			return item
+		}
+	}
+	t.Fatalf("evidence with raw message %q not found", message)
+	return v1alpha1.Evidence{}
 }
 
 func TestUnknownFinishedReasonIsPrimaryTerminalFact(t *testing.T) {
@@ -544,15 +621,6 @@ func diagnoseSnapshot(t *testing.T, snapshot v1alpha1.WorkloadSnapshot) v1alpha1
 		t.Fatalf("Diagnose() error = %v", err)
 	}
 	return report
-}
-
-func evidenceContainsMessage(items []v1alpha1.Evidence, message string) bool {
-	for _, item := range items {
-		if item.RawMessage == message {
-			return true
-		}
-	}
-	return false
 }
 
 func findingWithReason(findings []v1alpha1.Finding, reason v1alpha1.ReasonCode) bool {

@@ -20,6 +20,11 @@ func TestParse(t *testing.T) {
 			reason:  v1alpha1.ReasonInsufficientResources, resource: "nvidia.com/gpu", matched: true,
 		},
 		{
+			name:    "unicode case fold before fragment",
+			message: "ȺInsufficient cpu.",
+			reason:  v1alpha1.ReasonInsufficientResources, resource: "cpu", matched: true,
+		},
+		{
 			name:    "untolerated taint",
 			message: "3 node(s) had untolerated taint {dedicated: gpu}",
 			reason:  v1alpha1.ReasonUntoleratedTaint, matched: true,
@@ -67,6 +72,7 @@ func TestParse(t *testing.T) {
 
 func FuzzParse(f *testing.F) {
 	f.Add("0/1 nodes are available: 1 Insufficient cpu.", "v1.36.1")
+	f.Add("ȺInsufficient cpu.", "v1.36.1")
 	f.Add("pod has unbound immediate PersistentVolumeClaims", "")
 	f.Add("", "")
 	f.Fuzz(func(t *testing.T, message, version string) {

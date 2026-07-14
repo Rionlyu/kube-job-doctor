@@ -106,6 +106,7 @@ type Job struct {
 	CreationTime          string          `json:"creationTime,omitempty"`
 	Generation            int64           `json:"generation"`
 	QueueNameLabel        string          `json:"queueNameLabel,omitempty"`
+	ManagedBy             *string         `json:"managedBy,omitempty"`
 	Suspend               *bool           `json:"suspend,omitempty"`
 	Completions           *int32          `json:"completions,omitempty"`
 	Parallelism           *int32          `json:"parallelism,omitempty"`
@@ -178,6 +179,7 @@ type FlavorQuota struct {
 // LocalQueue is the sanitized Kueue LocalQueue representation.
 type LocalQueue struct {
 	Reference    ObjectReference `json:"reference"`
+	Generation   int64           `json:"generation"`
 	ClusterQueue string          `json:"clusterQueue"`
 	StopPolicy   string          `json:"stopPolicy,omitempty"`
 	Conditions   []Condition     `json:"conditions"`
@@ -187,6 +189,7 @@ type LocalQueue struct {
 // ClusterQueue is the sanitized Kueue ClusterQueue representation.
 type ClusterQueue struct {
 	Reference       ObjectReference `json:"reference"`
+	Generation      int64           `json:"generation"`
 	Cohort          string          `json:"cohort,omitempty"`
 	StopPolicy      string          `json:"stopPolicy,omitempty"`
 	Conditions      []Condition     `json:"conditions"`

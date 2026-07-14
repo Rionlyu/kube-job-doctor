@@ -63,6 +63,13 @@ func TestCollectJobBuildsSealedSanitizedSnapshot(t *testing.T) {
 		len(got.Workload.PodSets[0].Scheduling.Containers) != 1 {
 		t.Fatalf("sanitized Workload = %#v", got.Workload)
 	}
+	if got.Job == nil || got.Job.ManagedBy == nil || *got.Job.ManagedBy != "example.com/job-controller" {
+		t.Fatalf("sanitized Job managedBy = %#v", got.Job)
+	}
+	if got.LocalQueue == nil || got.LocalQueue.Generation != 2 ||
+		got.ClusterQueue == nil || got.ClusterQueue.Generation != 3 {
+		t.Fatalf("sanitized queue generations local=%#v cluster=%#v", got.LocalQueue, got.ClusterQueue)
+	}
 	if len(got.ResourceFlavors) != 1 || len(got.AdmissionChecks) != 1 || len(got.Pods) != 1 || len(got.Events) != 1 {
 		t.Fatalf("related counts flavors=%d checks=%d pods=%d events=%d",
 			len(got.ResourceFlavors), len(got.AdmissionChecks), len(got.Pods), len(got.Events))
@@ -328,17 +335,19 @@ type fakeReader struct {
 func completeFakeReader() *fakeReader {
 	controller := true
 	suspend := true
+	managedBy := "example.com/job-controller"
 	jobUID := types.UID("job-uid")
 	workloadUID := types.UID("workload-uid")
 	podUID := types.UID("pod-uid")
 	job := &batchv1.Job{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "train-42", Namespace: "research", UID: jobUID,
+			Generation:        5,
 			CreationTimestamp: metav1.NewTime(time.Date(2026, 7, 13, 7, 55, 0, 0, time.UTC)),
 			Labels:            map[string]string{lineage.QueueNameLabel: "queue-a"},
 		},
 		Spec: batchv1.JobSpec{
-			Suspend: &suspend,
+			Suspend: &suspend, ManagedBy: &managedBy,
 			Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{
 				NodeSelector: map[string]string{"accelerator": "gpu"},
 				Containers: []corev1.Container{{
@@ -377,14 +386,14 @@ func completeFakeReader() *fakeReader {
 		},
 	}
 	localQueue := &kueuev1beta2.LocalQueue{
-		ObjectMeta: metav1.ObjectMeta{Name: "queue-a", Namespace: "research", UID: "lq-uid"},
+		ObjectMeta: metav1.ObjectMeta{Name: "queue-a", Namespace: "research", UID: "lq-uid", Generation: 2},
 		Spec:       kueuev1beta2.LocalQueueSpec{ClusterQueue: "cluster-a"},
 		Status: kueuev1beta2.LocalQueueStatus{Conditions: []metav1.Condition{{
 			Type: kueuev1beta2.LocalQueueActive, Status: metav1.ConditionTrue, Reason: "Ready",
 		}}},
 	}
 	clusterQueue := &kueuev1beta2.ClusterQueue{
-		ObjectMeta: metav1.ObjectMeta{Name: "cluster-a", UID: "cq-uid"},
+		ObjectMeta: metav1.ObjectMeta{Name: "cluster-a", UID: "cq-uid", Generation: 3},
 		Spec: kueuev1beta2.ClusterQueueSpec{
 			ResourceGroups: []kueuev1beta2.ResourceGroup{{
 				CoveredResources: []corev1.ResourceName{"nvidia.com/gpu"},

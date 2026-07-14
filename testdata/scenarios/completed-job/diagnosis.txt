@@ -2,7 +2,7 @@ QUEUEFLIGHT
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:9620a1f0ddd4680c42521c08a00daa84d1dc1d55066f111c39fe568e00b6308d
+  Snapshot digest:  sha256:4ad7e8b50729b3a16a2d7826a8e712178a059ec75b4086b0a3368b1a3b2623a2
 
 SUBJECT
   Kind:       Job
@@ -118,11 +118,10 @@ EVIDENCE
     Category:          "event"
     Field:             "reason/message"
     Value:             "FailedScheduling"
-    Confidence:        "message-derived"
+    Confidence:        "observed"
     Observed:          "2026-07-13T07:56:04Z"
     Reason:            "FailedScheduling"
     Message:           "0/4 nodes are available: 4 Insufficient cpu."
-    Version-sensitive: "yes"
 
 SAFE NEXT COMMANDS
   $ kubectl get jobs.batch -n research -o yaml -- train-42
@@ -131,4 +130,3 @@ SAFE NEXT COMMANDS
 LIMITATIONS
   - QueueFlight describes current and recently observed state; it does not predict future admission, autoscaling, preemption, or scheduling.
   - QueueFlight v0.1 does not collect Nodes or claim current node feasibility or resource fragmentation.
-  - Kubernetes and Kueue message classifications are version-sensitive; the raw condition or Event evidence is preserved unless Event messages were redacted.

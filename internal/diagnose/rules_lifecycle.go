@@ -7,6 +7,12 @@ import (
 	"github.com/Rionlyu/queueflight/internal/messageparse"
 )
 
+const builtInJobController = "kubernetes.io/job-controller"
+
+func usesUnsupportedJobController(job *v1alpha1.Job) bool {
+	return job != nil && job.ManagedBy != nil && *job.ManagedBy != builtInJobController
+}
+
 func (e *engine) assessSubject() {
 	id := e.observation(
 		e.snapshot.Subject,
@@ -242,6 +248,7 @@ func (e *engine) assessQueues() {
 	local := e.snapshot.LocalQueue
 	localEvidence, localActive := e.queueActiveEvidence(
 		local.Reference,
+		local.Generation,
 		local.Conditions,
 		"Active",
 		local.StopPolicy,
@@ -332,6 +339,7 @@ func (e *engine) assessQueues() {
 	cluster := e.snapshot.ClusterQueue
 	clusterEvidence, clusterActive := e.queueActiveEvidence(
 		cluster.Reference,
+		cluster.Generation,
 		cluster.Conditions,
 		"Active",
 		cluster.StopPolicy,
@@ -391,6 +399,7 @@ type queueEvidence struct {
 
 func (e *engine) queueActiveEvidence(
 	reference v1alpha1.ObjectReference,
+	generation int64,
 	conditions []v1alpha1.Condition,
 	conditionType, stopPolicy string,
 ) (queueEvidence, bool) {
@@ -421,6 +430,30 @@ func (e *engine) queueActiveEvidence(
 			id: id, known: false,
 			summary:     "The LocalQueue activity is unknown.",
 			explanation: "No Active condition was collected; QueueFlight does not assume the queue is active.",
+		}, false
+	}
+	if !conditionCurrentForGeneration(condition, generation) {
+		observedGeneration := "absent"
+		if condition.ObservedGeneration != nil {
+			observedGeneration = fmt.Sprintf("%d", *condition.ObservedGeneration)
+		}
+		id := e.evidence.Add(v1alpha1.Evidence{
+			Source:     reference,
+			Category:   v1alpha1.EvidenceCategoryCondition,
+			Field:      "status.conditions[type=Active].observedGeneration/metadata.generation",
+			Value:      observedGeneration + "/" + fmt.Sprintf("%d", generation),
+			Confidence: v1alpha1.ConfidenceStructured,
+			ObservedAt: condition.LastTransitionTime,
+			RawReason:  condition.Reason,
+			RawMessage: condition.Message,
+		})
+		e.addLimitation(
+			"One or more Kueue queue Active conditions were observed for a different object generation and were not treated as current state.",
+		)
+		return queueEvidence{
+			id: id, known: false,
+			summary:     "The LocalQueue activity is unknown.",
+			explanation: "The Active condition belongs to a different queue generation and was not treated as current.",
 		}, false
 	}
 	id := e.conditionEvidence(reference, condition)
@@ -952,6 +985,37 @@ func (e *engine) assessControllerHandoff() {
 		return
 	}
 	job := e.snapshot.Job
+	if usesUnsupportedJobController(job) {
+		id := e.observation(
+			job.Reference,
+			v1alpha1.EvidenceCategorySpec,
+			"spec.managedBy",
+			*job.ManagedBy,
+			v1alpha1.ConfidenceStructured,
+		)
+		ids := []string{e.admittedEvidenceID, id}
+		e.setStage(
+			v1alpha1.StageControllerHandoff,
+			v1alpha1.StageStateUnknown,
+			v1alpha1.ReasonUnknown,
+			"The Job uses a controller that QueueFlight v0.1 does not support.",
+			ids...,
+		)
+		e.addFinding(
+			v1alpha1.ReasonUnknown,
+			v1alpha1.StageControllerHandoff,
+			v1alpha1.StageStateUnknown,
+			v1alpha1.OutcomeUnknown,
+			v1alpha1.SeverityWarning,
+			v1alpha1.ConfidenceStructured,
+			"The Job controller handoff is unsupported.",
+			"Job spec.managedBy selects a custom controller, so QueueFlight cannot infer handoff from spec.suspend.",
+			ids,
+			objectCommands(job.Reference),
+			[]string{"QueueFlight v0.1 only interprets controller handoff for the built-in Kubernetes Job controller."},
+		)
+		return
+	}
 	suspended := job.Suspend != nil && *job.Suspend
 	value := "nil (Kubernetes default is false)"
 	if job.Suspend != nil {

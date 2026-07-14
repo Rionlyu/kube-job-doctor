@@ -19,6 +19,7 @@ func sanitizeJob(job *batchv1.Job) v1alpha1.Job {
 		CreationTime:          formatTime(job.CreationTimestamp.Time),
 		Generation:            job.Generation,
 		QueueNameLabel:        job.Labels[lineage.QueueNameLabel],
+		ManagedBy:             copyPointer(job.Spec.ManagedBy),
 		Suspend:               copyPointer(job.Spec.Suspend),
 		Completions:           copyPointer(job.Spec.Completions),
 		Parallelism:           copyPointer(job.Spec.Parallelism),
@@ -88,7 +89,7 @@ func sanitizeWorkload(workload *kueuev1beta2.Workload, job *batchv1.Job) v1alpha
 		sanitized := v1alpha1.WorkloadAdmissionCheck{
 			Name:               string(check.Name),
 			State:              string(check.State),
-			Message:            check.Message,
+			Message:            sanitizeControllerMessage(check.Message),
 			LastTransitionTime: formatTime(check.LastTransitionTime.Time),
 			PodSetNames:        make([]string, 0, len(check.PodSetUpdates)),
 		}
@@ -103,6 +104,7 @@ func sanitizeWorkload(workload *kueuev1beta2.Workload, job *batchv1.Job) v1alpha
 func sanitizeLocalQueue(queue *kueuev1beta2.LocalQueue) v1alpha1.LocalQueue {
 	out := v1alpha1.LocalQueue{
 		Reference:    objectReference(kueueGroupVersion, "LocalQueue", queue.ObjectMeta),
+		Generation:   queue.Generation,
 		ClusterQueue: string(queue.Spec.ClusterQueue),
 		Conditions:   sanitizeMetaConditions(queue.Status.Conditions),
 		Reservations: []v1alpha1.NamedValue{},
@@ -124,6 +126,7 @@ func sanitizeLocalQueue(queue *kueuev1beta2.LocalQueue) v1alpha1.LocalQueue {
 func sanitizeClusterQueue(queue *kueuev1beta2.ClusterQueue) v1alpha1.ClusterQueue {
 	out := v1alpha1.ClusterQueue{
 		Reference:       objectReference(kueueGroupVersion, "ClusterQueue", queue.ObjectMeta),
+		Generation:      queue.Generation,
 		Cohort:          string(queue.Spec.CohortName),
 		Conditions:      sanitizeMetaConditions(queue.Status.Conditions),
 		AdmissionChecks: []string{},
@@ -170,7 +173,10 @@ func sanitizeResourceFlavor(flavor *kueuev1beta2.ResourceFlavor) v1alpha1.Resour
 		Tolerations: sanitizeTolerations(flavor.Spec.Tolerations),
 	}
 	for key, value := range flavor.Spec.NodeLabels {
-		out.NodeLabels = append(out.NodeLabels, v1alpha1.KeyValue{Key: key, Value: value})
+		out.NodeLabels = append(out.NodeLabels, v1alpha1.KeyValue{
+			Key:   key,
+			Value: sanitizeNodeLabelValue(key, value),
+		})
 	}
 	for _, taint := range flavor.Spec.NodeTaints {
 		out.NodeTaints = append(out.NodeTaints, v1alpha1.Taint{
@@ -212,7 +218,7 @@ func sanitizePod(pod *corev1.Pod, job *batchv1.Job) v1alpha1.Pod {
 			Type:               string(condition.Type),
 			Status:             string(condition.Status),
 			Reason:             condition.Reason,
-			Message:            condition.Message,
+			Message:            sanitizeControllerMessage(condition.Message),
 			LastTransitionTime: formatTime(condition.LastTransitionTime.Time),
 			ObservedGeneration: &observedGeneration,
 		}
@@ -230,7 +236,7 @@ func sanitizePod(pod *corev1.Pod, job *batchv1.Job) v1alpha1.Pod {
 		if status.State.Waiting != nil {
 			sanitized.WaitingReason = status.State.Waiting.Reason
 			if status.State.Waiting.Message != "" {
-				sanitized.WaitingMessage = snapshotio.RedactEventMessage(status.State.Waiting.Message)
+				sanitized.WaitingMessage = redactFreeText(status.State.Waiting.Message)
 			}
 		}
 		if status.State.Terminated != nil {
@@ -261,12 +267,7 @@ func sanitizeVerifiedJobOwner(owners []metav1.OwnerReference, job *batchv1.Job) 
 }
 
 func sanitizeEvent(event *corev1.Event, redact bool) v1alpha1.Event {
-	message := event.Message
-	messageRedacted := false
-	if redact && message != "" {
-		message = snapshotio.RedactEventMessage(message)
-		messageRedacted = true
-	}
+	message, messageRedacted := sanitizeFreeText(event.Message, redact)
 	count := event.Count
 	if event.Series != nil && event.Series.Count > count {
 		count = event.Series.Count
@@ -301,7 +302,10 @@ func sanitizePodSpec(spec corev1.PodSpec) v1alpha1.SchedulingSpec {
 		out.RuntimeClassName = *spec.RuntimeClassName
 	}
 	for key, value := range spec.NodeSelector {
-		out.NodeSelector = append(out.NodeSelector, v1alpha1.KeyValue{Key: key, Value: value})
+		out.NodeSelector = append(out.NodeSelector, v1alpha1.KeyValue{
+			Key:   key,
+			Value: sanitizeNodeLabelValue(key, value),
+		})
 	}
 	out.Affinity = affinitySummary(spec.Affinity)
 	for _, constraint := range spec.TopologySpreadConstraints {
@@ -382,7 +386,7 @@ func sanitizeJobConditions(in []batchv1.JobCondition) []v1alpha1.Condition {
 			Type:               string(condition.Type),
 			Status:             string(condition.Status),
 			Reason:             condition.Reason,
-			Message:            condition.Message,
+			Message:            sanitizeControllerMessage(condition.Message),
 			LastTransitionTime: formatTime(condition.LastTransitionTime.Time),
 		})
 	}
@@ -397,7 +401,7 @@ func sanitizeMetaConditions(in []metav1.Condition) []v1alpha1.Condition {
 			Type:               condition.Type,
 			Status:             string(condition.Status),
 			Reason:             condition.Reason,
-			Message:            condition.Message,
+			Message:            sanitizeControllerMessage(condition.Message),
 			LastTransitionTime: formatTime(condition.LastTransitionTime.Time),
 			ObservedGeneration: &observedGeneration,
 		})

@@ -13,13 +13,15 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
+	kubejson "sigs.k8s.io/json"
 )
 
 const (
-	// MaxSize is the largest encoded snapshot accepted by the v0.1 decoder.
+	// MaxSize is the largest encoded snapshot produced or accepted by v0.1.
 	MaxSize         = 64 << 20
 	digestHexLength = sha256.Size * 2
 )
@@ -29,7 +31,7 @@ var (
 	ErrDigestMismatch = errors.New("snapshot digest mismatch")
 	// ErrExists indicates atomic output would replace an existing file.
 	ErrExists = errors.New("snapshot output already exists")
-	// ErrTooLarge indicates input exceeded MaxSize.
+	// ErrTooLarge indicates encoded input or output exceeded MaxSize.
 	ErrTooLarge = errors.New("snapshot exceeds maximum size")
 )
 
@@ -46,7 +48,7 @@ func Seal(in v1alpha1.WorkloadSnapshot) (v1alpha1.WorkloadSnapshot, error) {
 	if err := Validate(out, false); err != nil {
 		return v1alpha1.WorkloadSnapshot{}, err
 	}
-	canonical, err := canonicalBytes(out)
+	canonical, err := canonicalBytesWithoutDigest(out)
 	if err != nil {
 		return v1alpha1.WorkloadSnapshot{}, err
 	}
@@ -70,8 +72,7 @@ func Verify(in v1alpha1.WorkloadSnapshot) error {
 		return fmt.Errorf("clone snapshot for verification: %w", err)
 	}
 	Normalize(&copySnapshot)
-	copySnapshot.Digest = ""
-	canonical, err := canonicalBytes(copySnapshot)
+	canonical, err := canonicalBytesWithoutDigest(copySnapshot)
 	if err != nil {
 		return err
 	}
@@ -85,6 +86,10 @@ func Verify(in v1alpha1.WorkloadSnapshot) error {
 
 // Marshal returns deterministic indented JSON with a trailing newline.
 func Marshal(in v1alpha1.WorkloadSnapshot) ([]byte, error) {
+	return marshalWithLimit(in, MaxSize)
+}
+
+func marshalWithLimit(in v1alpha1.WorkloadSnapshot, limit int) ([]byte, error) {
 	if err := Verify(in); err != nil {
 		return nil, err
 	}
@@ -93,14 +98,11 @@ func Marshal(in v1alpha1.WorkloadSnapshot) ([]byte, error) {
 		return nil, fmt.Errorf("clone snapshot for encoding: %w", err)
 	}
 	Normalize(&out)
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(out); err != nil {
+	data, err := encodeJSON(out, "  ", limit)
+	if err != nil {
 		return nil, fmt.Errorf("encode snapshot: %w", err)
 	}
-	return buf.Bytes(), nil
+	return data, nil
 }
 
 // Decode strictly reads, validates, and digest-verifies one snapshot document.
@@ -117,18 +119,24 @@ func Decode(reader io.Reader) (v1alpha1.WorkloadSnapshot, error) {
 		return v1alpha1.WorkloadSnapshot{}, err
 	}
 
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	var out v1alpha1.WorkloadSnapshot
-	if err := decoder.Decode(&out); err != nil {
+	strictErrors, err := kubejson.UnmarshalStrict(
+		data,
+		&out,
+		kubejson.DisallowDuplicateFields,
+		kubejson.DisallowUnknownFields,
+	)
+	if err != nil {
 		return v1alpha1.WorkloadSnapshot{}, fmt.Errorf("decode snapshot: %w", err)
 	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		if err == nil {
-			return v1alpha1.WorkloadSnapshot{}, errors.New("decode snapshot: trailing JSON document")
-		}
-		return v1alpha1.WorkloadSnapshot{}, fmt.Errorf("decode snapshot trailing data: %w", err)
+	if len(strictErrors) != 0 {
+		return v1alpha1.WorkloadSnapshot{}, fmt.Errorf(
+			"decode snapshot strictly: %w",
+			errors.Join(strictErrors...),
+		)
+	}
+	if err := validateRequiredJSONMembers(data, reflect.TypeOf(out)); err != nil {
+		return v1alpha1.WorkloadSnapshot{}, err
 	}
 	if err := validateRequiredSlices(out); err != nil {
 		return v1alpha1.WorkloadSnapshot{}, err
@@ -138,6 +146,135 @@ func Decode(reader io.Reader) (v1alpha1.WorkloadSnapshot, error) {
 	}
 	Normalize(&out)
 	return out, nil
+}
+
+type requiredJSONField struct {
+	name     string
+	typ      reflect.Type
+	required bool
+}
+
+func validateRequiredJSONMembers(data []byte, rootType reflect.Type) error {
+	if rootType == nil {
+		return errors.New("decode snapshot: required-property validation has no root type")
+	}
+
+	var document any
+	if err := json.Unmarshal(data, &document); err != nil {
+		return fmt.Errorf("decode snapshot required properties: %w", err)
+	}
+	missing := []string{}
+	fieldsByType := make(map[reflect.Type][]requiredJSONField)
+	if err := collectMissingRequiredJSONMembers(document, rootType, "$", &missing, fieldsByType); err != nil {
+		return fmt.Errorf("decode snapshot required properties: %w", err)
+	}
+	if len(missing) != 0 {
+		return fmt.Errorf(
+			"decode snapshot: missing required JSON properties: %s",
+			strings.Join(missing, ", "),
+		)
+	}
+	return nil
+}
+
+func collectMissingRequiredJSONMembers(
+	value any,
+	typ reflect.Type,
+	path string,
+	missing *[]string,
+	fieldsByType map[reflect.Type][]requiredJSONField,
+) error {
+	if typ == nil {
+		return fmt.Errorf("%s has no Go type", path)
+	}
+	if fieldsByType == nil {
+		fieldsByType = make(map[reflect.Type][]requiredJSONField)
+	}
+	for typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	if value == nil {
+		return fmt.Errorf("%s must not be null", path)
+	}
+
+	switch typ.Kind() {
+	case reflect.Struct:
+		object, ok := value.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s must be a JSON object", path)
+		}
+		for _, field := range requiredJSONFields(typ, fieldsByType) {
+			fieldPath := path + "." + field.name
+			child, present := object[field.name]
+			if !present {
+				if field.required {
+					*missing = append(*missing, fieldPath)
+				}
+				continue
+			}
+			if err := collectMissingRequiredJSONMembers(child, field.typ, fieldPath, missing, fieldsByType); err != nil {
+				return err
+			}
+		}
+	case reflect.Slice, reflect.Array:
+		array, ok := value.([]any)
+		if !ok {
+			return fmt.Errorf("%s must be a JSON array", path)
+		}
+		for index, child := range array {
+			childPath := fmt.Sprintf("%s[%d]", path, index)
+			if err := collectMissingRequiredJSONMembers(child, typ.Elem(), childPath, missing, fieldsByType); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func requiredJSONFields(
+	typ reflect.Type,
+	fieldsByType map[reflect.Type][]requiredJSONField,
+) []requiredJSONField {
+	if fields, ok := fieldsByType[typ]; ok {
+		return fields
+	}
+	fields := make([]requiredJSONField, 0, typ.NumField())
+	for index := 0; index < typ.NumField(); index++ {
+		field := typ.Field(index)
+		if !field.IsExported() {
+			continue
+		}
+		name, required, included := requiredJSONFieldTag(field)
+		if !included {
+			continue
+		}
+		fields = append(fields, requiredJSONField{name: name, typ: field.Type, required: required})
+	}
+	fieldsByType[typ] = fields
+	return fields
+}
+
+func requiredJSONFieldTag(field reflect.StructField) (name string, required bool, included bool) {
+	tag, tagged := field.Tag.Lookup("json")
+	if !tagged {
+		return field.Name, true, true
+	}
+	parts := strings.Split(tag, ",")
+	if parts[0] == "-" {
+		return "", false, false
+	}
+	name = parts[0]
+	if name == "" {
+		name = field.Name
+	}
+	required = true
+	for _, option := range parts[1:] {
+		if option == "omitempty" {
+			required = false
+			break
+		}
+	}
+	return name, required, true
 }
 
 func rejectExplicitNull(data []byte) error {
@@ -241,14 +378,52 @@ func WriteFileAtomic(ctx context.Context, path string, in v1alpha1.WorkloadSnaps
 	return nil
 }
 
-func canonicalBytes(in v1alpha1.WorkloadSnapshot) ([]byte, error) {
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(in); err != nil {
+type snapshotWithoutDigest v1alpha1.WorkloadSnapshot
+
+type digestlessSnapshot struct {
+	snapshotWithoutDigest
+	Digest string `json:"digest,omitempty"`
+}
+
+func canonicalBytesWithoutDigest(in v1alpha1.WorkloadSnapshot) ([]byte, error) {
+	payload := digestlessSnapshot{snapshotWithoutDigest: snapshotWithoutDigest(in)}
+	data, err := encodeJSON(payload, "", MaxSize+1)
+	if err != nil {
 		return nil, fmt.Errorf("encode canonical snapshot: %w", err)
 	}
-	return bytes.TrimSuffix(buf.Bytes(), []byte{'\n'}), nil
+	data = bytes.TrimSuffix(data, []byte{'\n'})
+	if len(data) > MaxSize {
+		return nil, ErrTooLarge
+	}
+	return data, nil
+}
+
+type limitedBuffer struct {
+	bytes.Buffer
+	limit int
+}
+
+func (buffer *limitedBuffer) Write(data []byte) (int, error) {
+	if len(data) > buffer.limit-buffer.Len() {
+		return 0, ErrTooLarge
+	}
+	return buffer.Buffer.Write(data)
+}
+
+func encodeJSON(value any, indent string, limit int) ([]byte, error) {
+	if limit < 0 {
+		return nil, ErrTooLarge
+	}
+	buffer := &limitedBuffer{limit: limit}
+	encoder := json.NewEncoder(buffer)
+	encoder.SetEscapeHTML(false)
+	if indent != "" {
+		encoder.SetIndent("", indent)
+	}
+	if err := encoder.Encode(value); err != nil {
+		return nil, err
+	}
+	return buffer.Bytes(), nil
 }
 
 func clone(in v1alpha1.WorkloadSnapshot) (v1alpha1.WorkloadSnapshot, error) {

@@ -74,9 +74,22 @@ func classifyRead(operation, displayResource, accessResource, namespace string, 
 	classified := classify(operation, displayResource, err)
 	var collectionError *Error
 	if errors.As(classified, &collectionError) && collectionError.Kind == ErrorForbidden {
-		collectionError.SuggestedCommand = safecommand.AuthCanIGet(accessResource, namespace)
+		collectionError.SuggestedCommand = authCanIRead(operation, accessResource, namespace)
 	}
 	return classified
+}
+
+func authCanIRead(operation, resource, namespace string) string {
+	verb := "get"
+	if operation == "list" {
+		verb = "list"
+	}
+	arguments := []string{"kubectl", "auth", "can-i"}
+	if namespace != "" {
+		arguments = append(arguments, "-n", namespace)
+	}
+	arguments = append(arguments, "--", verb, resource)
+	return safecommand.Join(arguments...)
 }
 
 func apiUnavailable(err error) error {

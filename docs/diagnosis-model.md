@@ -14,7 +14,7 @@ Every `Diagnosis` contains exactly these ten stages in this order:
 | `queue-resolution` | Is the LocalQueue → ClusterQueue path present and active? |
 | `quota-reservation` | What does Kueue report about quota reservation and placement? |
 | `admission-checks` | Are configured admission checks ready, pending, retrying, or rejected? |
-| `controller-handoff` | Is the Workload admitted and the Job unsuspended? |
+| `controller-handoff` | Is the Workload admitted and a supported Job controller unsuspended? |
 | `pod-scheduling` | Were owned Pods created and can kube-scheduler place them? |
 | `container-startup` | Are current containers waiting or failing to start? |
 | `running` | Is current execution active? |
@@ -87,15 +87,24 @@ and retains the others as additional findings. It does not claim that one
 blocked Pod explains every Pod.
 
 When condition fields and Events disagree, structured current state controls
-the lifecycle. Event-derived detail is supplementary and version-sensitive.
+the lifecycle. Event-derived detail is supplementary and version-sensitive, and
+kube-scheduler message parsing requires matching built-in scheduler identities.
 When multiple Workloads have a verified controller relationship, QueueFlight
 does not choose one; it reports `MultipleWorkloadsFound`.
 
 ## Unknown and limitations
 
-`Unknown` is a deliberate result for absent conditions, future upstream reason
-values, unrecognized message wording, inconclusive collection states, or
-unsupported owners. It is not replaced with a plausible story.
+`Unknown` is a deliberate result for absent or stale-generation conditions,
+future upstream reason values, unrecognized message wording, inconclusive
+collection states, unsupported owners, or a custom `Job.spec.managedBy`
+controller handoff. It is not replaced with a plausible story. Directly
+observed Pods can still provide scheduling and startup evidence when controller
+handoff itself is unsupported.
+
+For an unlabeled Job, observing `LocalQueue/default` follows the frozen v0.1
+lookup algorithm but does not prove the queue existed or admission defaulting
+ran when the Job was created. Reports using that fallback carry this temporal
+limitation explicitly.
 
 QueueFlight v0.1 does not collect Nodes, simulate kube-scheduler, or calculate
 resource fragmentation. `InsufficientResources` means the newest relevant

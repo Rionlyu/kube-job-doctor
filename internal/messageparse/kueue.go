@@ -19,7 +19,7 @@ func ParseKueueQuota(message string) Result {
 		return Result{
 			Matched:    true,
 			Reason:     v1alpha1.ReasonExceedsMaxQuota,
-			Attributes: quotaResourceAttribute(message, lower, "insufficient quota for "),
+			Attributes: quotaResourceAttribute(message, "insufficient quota for "),
 		}
 	case strings.Contains(lower, "does not contain the requested level") ||
 		strings.Contains(lower, "topology ") &&
@@ -34,15 +34,15 @@ func ParseKueueQuota(message string) Result {
 		return Result{
 			Matched:    true,
 			Reason:     v1alpha1.ReasonWaitingForQuota,
-			Attributes: quotaResourceAttribute(message, lower, "insufficient unused quota for "),
+			Attributes: quotaResourceAttribute(message, "insufficient unused quota for "),
 		}
 	default:
 		return Result{Matched: false, Reason: v1alpha1.ReasonUnknown, Attributes: []v1alpha1.NamedValue{}}
 	}
 }
 
-func quotaResourceAttribute(message, lower, prefix string) []v1alpha1.NamedValue {
-	index := strings.Index(lower, prefix)
+func quotaResourceAttribute(message, prefix string) []v1alpha1.NamedValue {
+	index := indexASCIIFold(message, prefix)
 	if index < 0 {
 		return []v1alpha1.NamedValue{}
 	}

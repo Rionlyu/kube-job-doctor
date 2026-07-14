@@ -26,3 +26,5 @@ Keep a Changelog and the project intends to use Semantic Versioning.
 - Upgraded `golang.org/x/net` to v0.55.0 to address reachable
   `GO-2026-5026`; the pinned govulncheck pass reports no known reachable
   vulnerabilities.
+- Kept case-insensitive message matching on original byte offsets so untrusted
+  Unicode Event and condition text cannot produce an out-of-range slice.

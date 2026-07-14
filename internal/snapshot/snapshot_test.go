@@ -3,6 +3,7 @@ package snapshot
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -49,6 +50,29 @@ func TestSealVerifyAndDecode(t *testing.T) {
 	}
 }
 
+func TestCanonicalDigestOmitsDigestProperty(t *testing.T) {
+	sealed, err := Seal(testSnapshot())
+	if err != nil {
+		t.Fatal(err)
+	}
+	canonical, err := canonicalBytesWithoutDigest(sealed)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(canonical, &fields); err != nil {
+		t.Fatalf("decode canonical JSON: %v", err)
+	}
+	if _, present := fields["digest"]; present {
+		t.Fatalf("canonical JSON contains digest property: %s", canonical)
+	}
+	sum := sha256.Sum256(canonical)
+	if got, want := fmt.Sprintf("%x", sum), sealed.Digest; got != want {
+		t.Fatalf("digest = %q, want SHA-256 of digestless canonical JSON %q", want, got)
+	}
+}
+
 func TestSealCanonicalizesOrdering(t *testing.T) {
 	first := testSnapshot()
 	first.Events = []v1alpha1.Event{
@@ -88,13 +112,61 @@ func TestDecodeRejectsUnknownTrailingAndTamperedContent(t *testing.T) {
 	}
 
 	tests := []struct {
-		name string
-		data []byte
-		want error
+		name              string
+		data              []byte
+		want              error
+		wantText          string
+		legacyDigestValid bool
 	}{
 		{
-			name: "unknown field",
-			data: bytes.Replace(data, []byte(`"kind":`), []byte(`"unknown": true, "kind":`), 1),
+			name:     "unknown field",
+			data:     bytes.Replace(data, []byte(`"kind":`), []byte(`"unknown": true, "kind":`), 1),
+			wantText: `unknown field "unknown"`,
+		},
+		{
+			name:              "case-sensitive top-level key",
+			data:              bytes.Replace(data, []byte(`"kind": "WorkloadSnapshot"`), []byte(`"Kind": "WorkloadSnapshot"`), 1),
+			wantText:          `unknown field "Kind"`,
+			legacyDigestValid: true,
+		},
+		{
+			name:              "case-sensitive nested key",
+			data:              bytes.Replace(data, []byte(`"name": "train-42"`), []byte(`"Name": "train-42"`), 1),
+			wantText:          `unknown field "subject.Name"`,
+			legacyDigestValid: true,
+		},
+		{
+			name: "duplicate top-level key",
+			data: bytes.Replace(
+				data,
+				[]byte(`"kind": "WorkloadSnapshot"`),
+				[]byte(`"kind": "shadow", "kind": "WorkloadSnapshot"`),
+				1,
+			),
+			wantText:          `duplicate field "kind"`,
+			legacyDigestValid: true,
+		},
+		{
+			name: "duplicate nested key",
+			data: bytes.Replace(
+				data,
+				[]byte(`"name": "train-42"`),
+				[]byte(`"name": "shadow", "name": "train-42"`),
+				1,
+			),
+			wantText:          `duplicate field "subject.name"`,
+			legacyDigestValid: true,
+		},
+		{
+			name: "escaped duplicate key",
+			data: bytes.Replace(
+				data,
+				[]byte(`"kind": "WorkloadSnapshot"`),
+				[]byte(`"\u006bind": "shadow", "kind": "WorkloadSnapshot"`),
+				1,
+			),
+			wantText:          `duplicate field "kind"`,
+			legacyDigestValid: true,
 		},
 		{
 			name: "trailing document",
@@ -116,6 +188,9 @@ func TestDecodeRejectsUnknownTrailingAndTamperedContent(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			if test.legacyDigestValid {
+				assertLegacyDecoderPreservesValidDigest(t, test.data)
+			}
 			_, err := Decode(bytes.NewReader(test.data))
 			if err == nil {
 				t.Fatal("Decode() unexpectedly succeeded")
@@ -123,7 +198,32 @@ func TestDecodeRejectsUnknownTrailingAndTamperedContent(t *testing.T) {
 			if test.want != nil && !errors.Is(err, test.want) {
 				t.Fatalf("Decode() error = %v, want errors.Is(%v)", err, test.want)
 			}
+			if test.wantText != "" && !strings.Contains(err.Error(), test.wantText) {
+				t.Fatalf("Decode() error = %v, want text %q", err, test.wantText)
+			}
 		})
+	}
+}
+
+func TestMarshalEnforcesEncodedSizeLimit(t *testing.T) {
+	sealed, err := Seal(testSnapshot())
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := Marshal(sealed)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	atLimit, err := marshalWithLimit(sealed, len(encoded))
+	if err != nil {
+		t.Fatalf("marshalWithLimit() at exact limit: %v", err)
+	}
+	if !bytes.Equal(atLimit, encoded) {
+		t.Fatal("marshalWithLimit() changed encoded output")
+	}
+	if _, err := marshalWithLimit(sealed, len(encoded)-1); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("marshalWithLimit() over limit error = %v, want ErrTooLarge", err)
 	}
 }
 
@@ -193,8 +293,9 @@ func TestSealRejectsUnsafeRedactionMarkers(t *testing.T) {
 
 func TestSealRejectsSchemaSemanticViolations(t *testing.T) {
 	tests := []struct {
-		name string
-		edit func(*v1alpha1.WorkloadSnapshot)
+		name     string
+		edit     func(*v1alpha1.WorkloadSnapshot)
+		wantText string
 	}{
 		{name: "empty nested reference", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
 			snapshot.Job.Reference.Name = ""
@@ -205,6 +306,30 @@ func TestSealRejectsSchemaSemanticViolations(t *testing.T) {
 		{name: "negative job status count", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
 			snapshot.Job.Status.Failed = -1
 		}},
+		{name: "empty managedBy", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			empty := ""
+			snapshot.Job.ManagedBy = &empty
+		}, wantText: "job.managedBy must not be empty"},
+		{name: "negative LocalQueue generation", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Resolution.LocalQueueState = v1alpha1.ResolutionFound
+			snapshot.LocalQueue = &v1alpha1.LocalQueue{
+				Reference: v1alpha1.ObjectReference{
+					APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "LocalQueue",
+					Namespace: "research", Name: "default",
+				},
+				Generation:   -1,
+				ClusterQueue: "shared",
+			}
+		}, wantText: "localQueue generation must not be negative"},
+		{name: "negative ClusterQueue generation", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
+			snapshot.Resolution.ClusterQueueState = v1alpha1.ResolutionFound
+			snapshot.ClusterQueue = &v1alpha1.ClusterQueue{
+				Reference: v1alpha1.ObjectReference{
+					APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "ClusterQueue", Name: "shared",
+				},
+				Generation: -1,
+			}
+		}, wantText: "clusterQueue generation must not be negative"},
 		{name: "negative container restart count", edit: func(snapshot *v1alpha1.WorkloadSnapshot) {
 			snapshot.Pods = []v1alpha1.Pod{{
 				Reference:         v1alpha1.ObjectReference{APIVersion: "v1", Kind: "Pod", Namespace: "research", Name: "train-42-pod"},
@@ -222,8 +347,12 @@ func TestSealRejectsSchemaSemanticViolations(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			snapshot := testSnapshot()
 			test.edit(&snapshot)
-			if _, err := Seal(snapshot); err == nil {
+			_, err := Seal(snapshot)
+			if err == nil {
 				t.Fatal("Seal() accepted a value rejected by the snapshot schema")
+			}
+			if test.wantText != "" && !strings.Contains(err.Error(), test.wantText) {
+				t.Fatalf("Seal() error = %v, want text %q", err, test.wantText)
 			}
 		})
 	}
@@ -399,4 +528,17 @@ func cloneForTest(t *testing.T, in v1alpha1.WorkloadSnapshot) v1alpha1.WorkloadS
 		t.Fatalf("clone unmarshal: %v", err)
 	}
 	return out
+}
+
+func assertLegacyDecoderPreservesValidDigest(t *testing.T, data []byte) {
+	t.Helper()
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	var decoded v1alpha1.WorkloadSnapshot
+	if err := decoder.Decode(&decoded); err != nil {
+		t.Fatalf("standard encoding/json decoder rejected valid-digest mutation: %v", err)
+	}
+	if err := Verify(decoded); err != nil {
+		t.Fatalf("mutation unexpectedly changed the decoded snapshot digest: %v", err)
+	}
 }

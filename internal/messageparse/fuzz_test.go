@@ -13,6 +13,7 @@ func FuzzSchedulerMessage(f *testing.F) {
 		version string
 	}{
 		{"0/4 nodes are available: 4 Insufficient nvidia.com/gpu.", "v1.36.1"},
+		{"ȺInsufficient cpu.", "v1.36.1"},
 		{"0/2 nodes are available: 2 node(s) had untolerated taint {dedicated: gpu}.", "v1.36.1"},
 		{"pod has unbound immediate PersistentVolumeClaims", "v1.34.0"},
 		{"", ""},

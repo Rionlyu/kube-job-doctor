@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	v1alpha1 "github.com/Rionlyu/queueflight/api/v1alpha1"
@@ -239,6 +240,78 @@ func TestControllerAndPodHandoff(t *testing.T) {
 			t.Fatalf("handoff = %#v", got)
 		}
 	})
+	t.Run("custom managedBy is unsupported", func(t *testing.T) {
+		snapshot := baseSnapshot(t)
+		stopPods(&snapshot)
+		managedBy := "example.com/job-controller"
+		snapshot.Job.ManagedBy = &managedBy
+		snapshot.Job.Suspend = nil
+		report, err := Diagnose(context.Background(), reseal(t, snapshot), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		handoff := stage(t, report, v1alpha1.StageControllerHandoff)
+		if handoff.State != v1alpha1.StageStateUnknown || handoff.Reason != v1alpha1.ReasonUnknown {
+			t.Fatalf("handoff = %#v", handoff)
+		}
+		if got := stage(t, report, v1alpha1.StagePodScheduling).State; got != v1alpha1.StageStateNotStarted {
+			t.Fatalf("pod scheduling state = %q, want not-started", got)
+		}
+		if findingWithReason(report.Findings, v1alpha1.ReasonJobUnsuspended) {
+			t.Fatal("custom controller was reported as completed handoff")
+		}
+	})
+	t.Run("explicit built-in managedBy is supported", func(t *testing.T) {
+		snapshot := baseSnapshot(t)
+		stopPods(&snapshot)
+		managedBy := builtInJobController
+		snapshot.Job.ManagedBy = &managedBy
+		report, err := Diagnose(context.Background(), reseal(t, snapshot), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := stage(t, report, v1alpha1.StageControllerHandoff); got.Reason != v1alpha1.ReasonJobUnsuspended {
+			t.Fatalf("handoff = %#v", got)
+		}
+	})
+	t.Run("custom managedBy does not hide observed Pod blockers", func(t *testing.T) {
+		snapshot := baseSnapshot(t)
+		managedBy := "example.com/job-controller"
+		snapshot.Job.ManagedBy = &managedBy
+		snapshot.Pods[0].Phase = "Pending"
+		snapshot.Pods[0].PodScheduled = &v1alpha1.Condition{
+			Type: "PodScheduled", Status: "False", Reason: "Unschedulable",
+		}
+		snapshot.Events = []v1alpha1.Event{
+			failedSchedulingEvent(snapshot.Pods[0], "0/1 nodes are available: 1 Insufficient cpu."),
+		}
+		snapshot.Resolution.EventsState = v1alpha1.ResolutionFound
+
+		report, err := Diagnose(context.Background(), reseal(t, snapshot), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := stage(t, report, v1alpha1.StageControllerHandoff); got.State != v1alpha1.StageStateUnknown {
+			t.Fatalf("handoff = %#v", got)
+		}
+		if got := primaryFinding(t, report).Reason; got != v1alpha1.ReasonInsufficientResources {
+			t.Fatalf("primary reason = %q, want %q", got, v1alpha1.ReasonInsufficientResources)
+		}
+	})
+}
+
+func TestObservedDefaultQueueCarriesTemporalLimitation(t *testing.T) {
+	snapshot := baseSnapshot(t)
+	snapshot.Resolution.QueueName = "default"
+	snapshot.Resolution.QueueNameSource = v1alpha1.QueueNameSourceDefault
+	snapshot.LocalQueue.Reference.Name = "default"
+	report, err := Diagnose(context.Background(), reseal(t, snapshot), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(report.Limitations, "\n"), "does not prove that admission defaulting applied") {
+		t.Fatalf("limitations = %#v", report.Limitations)
+	}
 }
 
 func TestContainerReasons(t *testing.T) {
@@ -435,12 +508,14 @@ func baseSnapshotTB(t testing.TB) v1alpha1.WorkloadSnapshot {
 		},
 		LocalQueue: &v1alpha1.LocalQueue{
 			Reference:    v1alpha1.ObjectReference{APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "LocalQueue", Namespace: "research", Name: "queue-a", UID: "lq-uid"},
+			Generation:   1,
 			ClusterQueue: "cluster-a",
 			Conditions:   []v1alpha1.Condition{{Type: "Active", Status: "True", Reason: "Ready"}},
 			Reservations: []v1alpha1.NamedValue{},
 		},
 		ClusterQueue: &v1alpha1.ClusterQueue{
 			Reference:       v1alpha1.ObjectReference{APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "ClusterQueue", Name: "cluster-a", UID: "cq-uid"},
+			Generation:      1,
 			Conditions:      []v1alpha1.Condition{{Type: "Active", Status: "True", Reason: "Ready"}},
 			AdmissionChecks: []string{}, Quotas: []v1alpha1.FlavorQuota{},
 		},
@@ -511,7 +586,7 @@ func failedSchedulingEvent(pod v1alpha1.Pod, message string) v1alpha1.Event {
 		Reference:      v1alpha1.ObjectReference{APIVersion: "v1", Kind: "Event", Namespace: pod.Reference.Namespace, Name: "failed-scheduling", UID: "event-uid"},
 		InvolvedObject: pod.Reference,
 		Type:           "Warning", Reason: "FailedScheduling", Message: message, Count: 1,
-		ObservedTime: "2026-07-13T07:59:00Z",
+		ObservedTime: "2026-07-13T07:59:00Z", ReportingController: "default-scheduler",
 	}
 }
 

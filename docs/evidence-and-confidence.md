@@ -46,9 +46,11 @@ Example:
 ```
 
 This can yield `InsufficientResources` with the resource name as an attribute.
-It cannot yield a fragmentation claim or a scheduler simulation. If the wording
-does not match an inspected allowlist, QueueFlight keeps the raw evidence and
-uses `PodUnschedulable` or `Unknown` rather than inventing a subcategory.
+It cannot yield a fragmentation claim or a scheduler simulation. QueueFlight
+parses it only when Pod and Event identities indicate the built-in scheduler.
+If identity is missing/custom or wording does not match an inspected allowlist,
+QueueFlight keeps observed evidence and uses `PodUnschedulable` or `Unknown`
+rather than inventing a subcategory.
 
 Redacting Event messages removes the text required for some subcategories.
 That privacy choice can intentionally reduce diagnostic specificity.

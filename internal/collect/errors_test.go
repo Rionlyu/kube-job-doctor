@@ -53,6 +53,15 @@ func TestClassifyReadAddsSafeRBACSuggestionOnlyForForbidden(t *testing.T) {
 		t.Fatalf("error does not include safe suggestion: %v", err)
 	}
 
+	listErr := classifyRead("list", "Pods in research", "pods", "research", forbidden)
+	if !errors.As(listErr, &collectionError) {
+		t.Fatalf("classifyRead(list) error = %T, want *Error", listErr)
+	}
+	wantList := "kubectl auth can-i -n research -- list pods"
+	if collectionError.SuggestedCommand != wantList {
+		t.Fatalf("list suggested command = %q, want %q", collectionError.SuggestedCommand, wantList)
+	}
+
 	other := classifyRead("get", "Job research/train-42", "jobs.batch", "research", errors.New("broken"))
 	if errors.As(other, &collectionError) && collectionError.SuggestedCommand != "" {
 		t.Fatalf("non-forbidden error has suggestion %q", collectionError.SuggestedCommand)

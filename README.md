@@ -79,7 +79,7 @@ QUEUEFLIGHT
   Version:          v0.1.0-fixture
   Source:           snapshot
   Evidence time:    2026-07-13T08:00:00Z
-  Snapshot digest:  sha256:ea64f768f891137363707879c8f8311577fd369c01b1b2bf184dbafdf26d1ef5
+  Snapshot digest:  sha256:b945c50b4924c1b2b4964eeb1a7e1be514db19f3a8031e195f1e5d7715d1218d
 
 SUBJECT
   Kind:       Job
@@ -167,8 +167,11 @@ state takes precedence over stale Events.
 
 Scheduler-message subcategories include insufficient resources, untolerated
 taints, affinity or selector mismatch, topology-spread mismatch, and volume
-binding. Those findings are always `message-derived`; QueueFlight preserves the
-Event evidence and never claims node feasibility or resource fragmentation.
+binding. QueueFlight applies that version-sensitive parser only when the Pod and
+Event identify the built-in scheduler. Matched findings are `message-derived`;
+custom-scheduler and unrecognized messages remain observed evidence behind the
+generic `PodUnschedulable` result. QueueFlight never claims node feasibility or
+resource fragmentation.
 
 See [the diagnosis model](docs/diagnosis-model.md) and
 [evidence/confidence semantics](docs/evidence-and-confidence.md) for the stable
@@ -189,14 +192,15 @@ Collect one strict, digest-verified JSON snapshot:
 
 Offline explain rejects live-only flags and never initializes a Kubernetes
 client. Snapshot files contain QueueFlight-owned allowlisted summaries, not raw
-Kubernetes objects. They exclude Secrets, logs, credentials, kubeconfig data,
-API-server addresses, commands, arguments, environment variables, ConfigMap
-contents, service-account tokens, Nodes, and raw image references.
+Kubernetes objects. Typed collection excludes Secrets, logs, kubeconfig data,
+commands, arguments, environment variables, ConfigMap contents,
+service-account tokens, Nodes, and raw image references. Recognizable sensitive
+content in controller text is replaced with a stable digest marker.
 
-Event messages are the most common caveat: they are user-controlled and may be
-sensitive. Typed condition and admission-check messages can also contain
-controller-provided text. `--redact-event-messages` affects Events only, so
-inspect the complete file yourself. Read
+Event, condition, and admission-check messages are still controller-provided
+free text. Targeted filtering cannot prove an opaque string is harmless;
+`--redact-event-messages` hashes every Event message, but does not force-redact
+typed status messages. Inspect the complete file yourself. Read
 [privacy and security](docs/privacy-and-security.md) before attaching a snapshot
 to an issue or support request.
 
@@ -253,6 +257,7 @@ make test-e2e     # creates a disposable Kind cluster when prerequisites exist
 
 - [Architecture](docs/architecture.md)
 - [Compatibility](docs/compatibility.md)
+- [CI and release preparation](docs/ci-and-release.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)

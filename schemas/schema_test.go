@@ -67,6 +67,18 @@ func TestSnapshotSchemaRejectsContractViolations(t *testing.T) {
 			container := pod["scheduling"].(map[string]any)["containers"].([]any)[0].(map[string]any)
 			container["imageDigest"] = "private.registry/team/image:secret"
 		}},
+		{name: "raw hostname selector", mutate: func(doc map[string]any) {
+			job := doc["job"].(map[string]any)
+			job["podTemplate"].(map[string]any)["nodeSelector"] = []any{map[string]any{
+				"key": "kubernetes.io/hostname", "value": "private-worker-42.internal",
+			}}
+		}},
+		{name: "raw ResourceFlavor hostname label", mutate: func(doc map[string]any) {
+			flavor := doc["resourceFlavors"].([]any)[0].(map[string]any)
+			flavor["nodeLabels"] = []any{map[string]any{
+				"key": "example.com/HOSTNAME", "value": "private-worker-42.internal",
+			}}
+		}},
 		{name: "raw waiting message", mutate: func(doc map[string]any) {
 			pod := doc["pods"].([]any)[0].(map[string]any)
 			status := pod["containerStatuses"].([]any)[0].(map[string]any)
@@ -99,6 +111,23 @@ func TestSnapshotSchemaRejectsContractViolations(t *testing.T) {
 				t.Fatal("schema accepted invalid snapshot")
 			}
 		})
+	}
+}
+
+func TestSnapshotSchemaAcceptsRedactedHostnameMarkers(t *testing.T) {
+	t.Parallel()
+	schema := compileSchemas(t).snapshot
+	document := readDocument(t, filepath.Join("..", "testdata", "scenarios", "pod-unschedulable", "snapshot.json"))
+	job := document["job"].(map[string]any)
+	job["podTemplate"].(map[string]any)["nodeSelector"] = []any{map[string]any{
+		"key": "kubernetes.io/hostname", "value": "redacted:sha256:0123456789abcdef",
+	}}
+	flavor := document["resourceFlavors"].([]any)[0].(map[string]any)
+	flavor["nodeLabels"] = []any{map[string]any{
+		"key": "example.com/HOSTNAME", "value": "redacted:sha256:fedcba9876543210",
+	}}
+	if err := schema.Validate(document); err != nil {
+		t.Fatalf("schema rejected sanitized hostname markers: %v", err)
 	}
 }
 

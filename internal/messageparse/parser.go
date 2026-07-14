@@ -22,7 +22,7 @@ func Parse(message, kubernetesVersion string) Result {
 	_ = kubernetesVersion
 	lower := strings.ToLower(message)
 
-	if index := strings.Index(lower, "insufficient "); index >= 0 {
+	if index := indexASCIIFold(message, "insufficient "); index >= 0 {
 		start := index + len("insufficient ")
 		resource := scanResourceName(message[start:])
 		if resource != "" {
@@ -52,6 +52,36 @@ func Parse(message, kubernetesVersion string) Result {
 		return Result{Matched: true, Reason: v1alpha1.ReasonVolumeBindingFailed, Attributes: []v1alpha1.NamedValue{}}
 	}
 	return Result{Matched: false, Reason: v1alpha1.ReasonUnknown, Attributes: []v1alpha1.NamedValue{}}
+}
+
+// indexASCIIFold returns a byte offset into value while matching ASCII letters
+// case-insensitively. Unlike indexing strings.ToLower(value), the returned
+// offset is always safe to use with the original string even when preceding
+// Unicode case folding changes the UTF-8 byte length.
+func indexASCIIFold(value, pattern string) int {
+	if pattern == "" {
+		return 0
+	}
+	for start := 0; start+len(pattern) <= len(value); start++ {
+		matched := true
+		for offset := range len(pattern) {
+			if foldASCII(value[start+offset]) != foldASCII(pattern[offset]) {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			return start
+		}
+	}
+	return -1
+}
+
+func foldASCII(value byte) byte {
+	if value >= 'A' && value <= 'Z' {
+		return value + ('a' - 'A')
+	}
+	return value
 }
 
 func scanResourceName(value string) string {

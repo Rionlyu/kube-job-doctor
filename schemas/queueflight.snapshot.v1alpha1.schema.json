@@ -224,10 +224,15 @@
     "ClusterQueue": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["reference", "conditions", "admissionChecks", "quotas"],
+      "required": ["reference", "generation", "conditions", "admissionChecks", "quotas"],
       "properties": {
         "reference": {
           "$ref": "#/$defs/ObjectReference"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
         },
         "cohort": {
           "type": "string"
@@ -526,6 +531,10 @@
         "queueNameLabel": {
           "type": "string"
         },
+        "managedBy": {
+          "type": "string",
+          "minLength": 1
+        },
         "suspend": {
           "type": "boolean"
         },
@@ -594,6 +603,25 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["key", "value"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "pattern": "(^|/)[Hh][Oo][Ss][Tt][Nn][Aa][Mm][Ee]$"
+              }
+            },
+            "required": ["key"]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^redacted:sha256:[0-9a-f]{16}$"
+              }
+            }
+          }
+        }
+      ],
       "properties": {
         "key": {
           "type": "string"
@@ -606,10 +634,15 @@
     "LocalQueue": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["reference", "clusterQueue", "conditions", "reservations"],
+      "required": ["reference", "generation", "clusterQueue", "conditions", "reservations"],
       "properties": {
         "reference": {
           "$ref": "#/$defs/ObjectReference"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
         },
         "clusterQueue": {
           "type": "string"

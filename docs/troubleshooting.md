@@ -45,9 +45,9 @@ kubectl get workload.kueue.x-k8s.io -n research -- train-42-workload
 
 ## Authorization failures
 
-QueueFlight includes a safe `kubectl auth can-i get ...` hint when it can derive
-one. Run the hint as the same identity and context. Compare your permissions to
-[`deploy/rbac/read-only.yaml`](../deploy/rbac/read-only.yaml).
+QueueFlight includes a safe, verb-correct `kubectl auth can-i get|list ...` hint
+when it can derive one. Run the hint as the same identity and context. Compare
+your permissions to [`deploy/rbac/read-only.yaml`](../deploy/rbac/read-only.yaml).
 
 Commonly required namespaced resources are Jobs, Workloads, LocalQueues, Pods,
 and Events. Cluster-scoped resources are ClusterQueues, ResourceFlavors, and

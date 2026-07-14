@@ -257,15 +257,21 @@ func baseSnapshot() v1alpha1.WorkloadSnapshot {
 			Reference: v1alpha1.ObjectReference{
 				APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "LocalQueue", Namespace: "research", Name: "research-queue", UID: "localqueue-uid",
 			},
+			Generation:   1,
 			ClusterQueue: "shared-cluster-queue",
-			Conditions:   []v1alpha1.Condition{{Type: "Active", Status: "True", Reason: "Ready", LastTransitionTime: "2026-07-13T07:54:00Z"}},
+			Conditions: []v1alpha1.Condition{{
+				Type: "Active", Status: "True", Reason: "Ready", LastTransitionTime: "2026-07-13T07:54:00Z", ObservedGeneration: &observedGeneration,
+			}},
 			Reservations: []v1alpha1.NamedValue{{Name: "cpu", Value: "1"}, {Name: "nvidia.com/gpu", Value: "1"}},
 		},
 		ClusterQueue: &v1alpha1.ClusterQueue{
 			Reference: v1alpha1.ObjectReference{
 				APIVersion: "kueue.x-k8s.io/v1beta2", Kind: "ClusterQueue", Name: "shared-cluster-queue", UID: "clusterqueue-uid",
 			},
-			Conditions:      []v1alpha1.Condition{{Type: "Active", Status: "True", Reason: "Ready", LastTransitionTime: "2026-07-13T07:54:00Z"}},
+			Generation: 1,
+			Conditions: []v1alpha1.Condition{{
+				Type: "Active", Status: "True", Reason: "Ready", LastTransitionTime: "2026-07-13T07:54:00Z", ObservedGeneration: &observedGeneration,
+			}},
 			AdmissionChecks: []string{},
 			Quotas: []v1alpha1.FlavorQuota{{
 				Flavor: "default-flavor",

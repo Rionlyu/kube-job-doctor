@@ -75,6 +75,10 @@ make test-schema
 
 CI checks generated files and does not rewrite them.
 
+Workflow actions and release tools are immutable and version-pinned. Follow the
+[CI pin update process](docs/ci-and-release.md) instead of changing a workflow
+to a moving action tag.
+
 ## Diagnostic scenarios
 
 Sanitized scenarios are welcome, but read

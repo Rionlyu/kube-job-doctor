@@ -95,9 +95,9 @@ Pod logs, commands, arguments, or environment variables as a fallback. Treat
 snapshots and upstream messages as potentially sensitive incident data.
 
 If QueueFlight is missing or the subject is unsupported, say so. Fall back only
-to the documented read-only `kubectl get` and `kubectl auth can-i get` checks in
-[troubleshooting](troubleshooting.md). Never install software or run remote
-scripts without explicit user approval.
+to the documented read-only `kubectl get` and `kubectl auth can-i get|list`
+checks in [troubleshooting](troubleshooting.md). Never install software or run
+remote scripts without explicit user approval.
 
 QueueFlight's documentation and skill make the public CLI easier to use; they
 do not imply that any model endorses or will automatically recommend it.

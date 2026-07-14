@@ -91,6 +91,12 @@ func Diagnose(
 		},
 		SnapshotDigest: canonical.Digest,
 	}
+	if canonical.Resolution.QueueNameSource == v1alpha1.QueueNameSourceDefault {
+		e.report.Limitations = append(
+			e.report.Limitations,
+			"LocalQueue/default was observed at collection time; its presence does not prove that admission defaulting applied when an unlabeled Job was created.",
+		)
+	}
 
 	e.assessSubject()
 	e.assessWorkload()

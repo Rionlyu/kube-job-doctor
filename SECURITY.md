@@ -13,4 +13,3 @@ The intended runtime security boundary is read-only Kubernetes API access to an
 explicit field allowlist. A defect that performs mutation, collects prohibited
 data, bypasses snapshot digest checks, or initializes live clients in offline
 mode is security relevant.
-

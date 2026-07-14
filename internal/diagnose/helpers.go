@@ -79,11 +79,7 @@ func (e *engine) eventEvidence(event v1alpha1.Event, confidence v1alpha1.Confide
 
 func (e *engine) preserveEvents() {
 	for _, event := range e.snapshot.Events {
-		confidence := v1alpha1.ConfidenceObserved
-		if event.Reason == "FailedScheduling" {
-			confidence = v1alpha1.ConfidenceMessageDerived
-		}
-		e.eventEvidence(event, confidence)
+		e.eventEvidence(event, v1alpha1.ConfidenceObserved)
 	}
 }
 
