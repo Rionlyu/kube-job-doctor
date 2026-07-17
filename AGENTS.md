@@ -86,7 +86,7 @@ Never silently upgrade `message-derived` evidence to `structured`.
 
 The v0.1 compatibility baseline is:
 
-- Go 1.26;
+- Go 1.26.5;
 - Kubernetes typed clients compatible with the pinned Kueue release;
 - Kueue v0.18.3;
 - Kueue production API `kueue.x-k8s.io/v1beta2`.

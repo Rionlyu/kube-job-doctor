@@ -4,7 +4,7 @@ Job Doctor v0.1 freezes one narrow compatibility baseline:
 
 | Component | Baseline |
 | --- | --- |
-| Go language/toolchain declaration | Go 1.26 (`go 1.26.0`) |
+| Go language/toolchain declaration | Go 1.26.5 (`go 1.26.5`) |
 | Kueue | v0.18.3 |
 | Kueue API | `kueue.x-k8s.io/v1beta2` |
 | Kubernetes Go modules | v0.36.1 |

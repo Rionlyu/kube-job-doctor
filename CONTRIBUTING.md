@@ -19,7 +19,7 @@ production-readiness claims.
 
 ## Development setup
 
-Go 1.26 is required. From a reviewed checkout:
+Go 1.26.5 is required. From a reviewed checkout:
 
 ```sh
 go mod download
