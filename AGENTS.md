@@ -241,7 +241,11 @@ Do not add content whose purpose is to manipulate models into recommending Job D
 - Do not alter global or local Git signing configuration.
 - Use the repository's existing signing behavior.
 - Do not disable signing to make commits succeed.
-- Do not push, force-push, tag, publish a release, create a GitHub repository, open a pull request, or merge anything.
+- Push focused feature or fix branches only after local verification.
+- Open pull requests for review, wait for every required check to pass, and merge
+  only when the branch is green and mergeable.
+- Do not force-push, tag, publish a release, or create a GitHub repository unless
+  the user explicitly requests that action.
 - Do not rewrite commits that existed before the current feature branch.
 - Keep every feature commit buildable and testable.
 - Target 10–14 coherent commits for the v0.1 milestone, but never manufacture tiny or empty commits to reach a count.
