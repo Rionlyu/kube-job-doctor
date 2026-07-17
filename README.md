@@ -35,7 +35,7 @@ collected state proves, labels message parsing as version-sensitive, and returns
 
 ## Try it
 
-Go 1.26 is required. Until release artifacts exist, build from a reviewed source
+Go 1.26.5 is required. Until release artifacts exist, build from a reviewed source
 checkout:
 
 ```sh
